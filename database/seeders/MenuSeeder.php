@@ -112,6 +112,26 @@ class MenuSeeder extends Seeder
                 'icon' => 'calculator',
                 'permission_name' => 'accounting.view',
                 'sort_order' => 10,
+                'children' => [
+                    [
+                        'title' => 'Ringkasan Accounting',
+                        'url' => '/accounting',
+                        'permission_name' => 'accounting.view',
+                        'sort_order' => 10,
+                    ],
+                    [
+                        'title' => 'Perkiraan (COA)',
+                        'url' => '/accounting/coa',
+                        'permission_name' => 'accounting.coa.view',
+                        'sort_order' => 20,
+                    ],
+                    [
+                        'title' => 'Saldo Awal',
+                        'url' => '/accounting/beginning-balances',
+                        'permission_name' => 'accounting.beginning_balance.view',
+                        'sort_order' => 30,
+                    ],
+                ],
             ],
             [
                 'group_label' => 'Modul ERP',
