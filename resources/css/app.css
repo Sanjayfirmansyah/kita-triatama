@@ -1,0 +1,404 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --font-sans: "Geist Variable", sans-serif;
+}
+
+:root {
+  --background: #f3f7fc;
+  --foreground: #142b49;
+  --card: #ffffff;
+  --card-foreground: #142b49;
+  --popover: #ffffff;
+  --popover-foreground: #142b49;
+  --primary: #092f60;
+  --primary-foreground: #ffffff;
+  --secondary: #e7f0fa;
+  --secondary-foreground: #142b49;
+  --muted: #eaf2fb;
+  --muted-foreground: #68788d;
+  --accent: #e1eefb;
+  --accent-foreground: #092f60;
+  --destructive: #d9383a;
+  --border: #dce5ef;
+  --input: #d7e1ed;
+  --ring: #4386c4;
+  --chart-1: #092f60;
+  --chart-2: #07539a;
+  --chart-3: #159c9b;
+  --chart-4: #f5b313;
+  --chart-5: #4386c4;
+  --radius: 0.75rem;
+  --sidebar: #e9f2fc;
+  --sidebar-foreground: #15385f;
+  --sidebar-primary: #092f60;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #092f60;
+  --sidebar-border: #d5e2f0;
+  --sidebar-ring: #4386c4;
+  --brand-navy: #092f60;
+  --brand-blue: #07539a;
+  --brand-teal: #159c9b;
+  --brand-gold: #f5b313;
+}
+
+.dark {
+  --background: #0b1d32;
+  --foreground: #e8f0fa;
+  --card: #142b46;
+  --card-foreground: #edf5ff;
+  --popover: #142b46;
+  --popover-foreground: #edf5ff;
+  --primary: #1773b8;
+  --primary-foreground: #ffffff;
+  --secondary: #193454;
+  --secondary-foreground: #e8f0fa;
+  --muted: #16304d;
+  --muted-foreground: #9fb3c8;
+  --accent: #1a3859;
+  --accent-foreground: #edf5ff;
+  --destructive: #e55353;
+  --border: #29435f;
+  --input: #36516f;
+  --ring: #4386c4;
+  --chart-1: #38bdf8;
+  --chart-2: #159c9b;
+  --chart-3: #f5b313;
+  --chart-4: #5fb3f6;
+  --chart-5: #86d5d4;
+  --sidebar: #0d2037;
+  --sidebar-foreground: #dce8f6;
+  --sidebar-primary: #1773b8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #17314e;
+  --sidebar-accent-foreground: #edf5ff;
+  --sidebar-border: #223b57;
+  --sidebar-ring: #4386c4;
+  --brand-navy: #092f60;
+  --brand-blue: #3894e0;
+  --brand-teal: #2ec4c2;
+  --brand-gold: #f5b313;
+}
+
+
+/* Native browser controls */
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-in {
+  animation: hero-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-in {
+    animation: none;
+  }
+}
+
+@keyframes nav-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.nav-in {
+  animation: nav-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-in {
+    animation: none;
+  }
+}
+
+@keyframes splash-logo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes splash-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.splash-logo-in {
+  animation: splash-logo-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo-in {
+    animation: none;
+  }
+}
+
+/* KITA ERP Auth Split Layout (matching kita_erp_login reference, light & dark) */
+@media (min-width: 901px) {
+  html:has(.kita-auth-page),
+  body:has(.kita-auth-page) {
+    height: 100svh;
+    margin: 0;
+    overflow: hidden;
+  }
+}
+
+.kita-auth-page {
+  height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(460px, 1fr);
+  overflow: hidden;
+  background: #f3f7fc;
+  color: #142b49;
+}
+
+.dark .kita-auth-page {
+  background: #0b1d32;
+  color: #e8f0fa;
+}
+
+.kita-brand-panel {
+  position: relative;
+  isolation: isolate;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px clamp(32px, 6vw, 96px) 96px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 18% 18%, rgba(255, 255, 255, 0.95), transparent 48%),
+    radial-gradient(ellipse at 78% 75%, rgba(53, 145, 195, 0.24), transparent 42%),
+    linear-gradient(135deg, #e7f2ff 0%, #d8eaff 54%, #c6ddf5 100%);
+}
+
+.dark .kita-brand-panel {
+  background:
+    radial-gradient(ellipse at 18% 18%, rgba(21, 156, 155, 0.16), transparent 50%),
+    radial-gradient(ellipse at 82% 72%, rgba(7, 83, 154, 0.28), transparent 46%),
+    linear-gradient(135deg, #0b2038 0%, #102a47 54%, #153659 100%);
+}
+
+.kita-brand-panel::before,
+.kita-brand-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.kita-brand-panel::before {
+  width: 650px;
+  height: 650px;
+  right: -330px;
+  top: -230px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 0 0 45px rgba(255, 255, 255, 0.13),
+    0 0 0 95px rgba(255, 255, 255, 0.1);
+}
+
+.dark .kita-brand-panel::before {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 0 0 45px rgba(255, 255, 255, 0.03),
+    0 0 0 95px rgba(255, 255, 255, 0.02);
+}
+
+.kita-brand-panel::after {
+  left: -8%;
+  right: -4%;
+  bottom: -1px;
+  height: 112px;
+  background: linear-gradient(
+    166deg,
+    transparent 0 26%,
+    #f5b313 26.3% 33%,
+    #092f60 33.3% 100%
+  );
+  clip-path: polygon(0 0, 100% 78%, 100% 100%, 0 100%);
+}
+
+.dark .kita-brand-panel::after {
+  background: linear-gradient(
+    166deg,
+    transparent 0 26%,
+    #f5b313 26.3% 33%,
+    #06182e 33.3% 100%
+  );
+}
+
+.kita-login-panel {
+  height: 100svh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 28px clamp(28px, 5vw, 76px) 48px;
+  position: relative;
+  background: radial-gradient(ellipse at 100% 0%, #edf5ff 0, transparent 44%), #fff;
+}
+
+.dark .kita-login-panel {
+  background: radial-gradient(ellipse at 100% 0%, #193c61 0, transparent 45%), #0d2037;
+}
+
+.kita-login-card {
+  padding: 26px 28px;
+  border: 1px solid #e7edf4;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 24px 70px rgba(12, 45, 83, 0.13);
+}
+
+.dark .kita-login-card {
+  background: #142b46;
+  border-color: #29435f;
+  box-shadow: 0 24px 70px rgba(3, 12, 24, 0.45);
+}
+
+.kita-submit-btn {
+  background: linear-gradient(100deg, #0a376b, #07589d);
+  box-shadow: 0 9px 18px rgba(7, 69, 125, 0.19);
+}
+
+.kita-submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 13px 24px rgba(7, 69, 125, 0.25);
+  filter: brightness(1.06);
+}
+
+.kita-submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+@media (max-width: 900px) {
+  .kita-auth-page {
+    height: auto;
+    min-height: 100svh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .kita-brand-panel {
+    height: auto;
+    min-height: auto;
+    padding: 40px 28px 52px;
+  }
+
+  .kita-brand-panel::after {
+    height: 60px;
+  }
+
+  .kita-login-panel {
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+    padding: 48px 24px 68px;
+  }
+}
+
+@media (max-width: 520px) {
+  .kita-brand-panel {
+    padding: 34px 23px 48px;
+  }
+
+  .kita-login-panel {
+    padding: 68px 18px 82px;
+  }
+
+  .kita-login-card {
+    padding: 25px 20px;
+    border-radius: 18px;
+  }
+}
