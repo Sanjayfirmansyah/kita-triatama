@@ -17,8 +17,15 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, HasRoles, LogsActivity, Notifiable, TwoFactorAuthenticatable;
 
     protected $fillable = [
+        'code',
         'name',
         'email',
+        'phone',
+        'division',
+        'position',
+        'default_company_id',
+        'default_branch_id',
+        'is_active',
         'password',
     ];
 
@@ -35,13 +42,23 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'is_active' => 'boolean',
         ];
     }
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'email'])
+            ->logOnly([
+                'code',
+                'name',
+                'email',
+                'division',
+                'position',
+                'default_company_id',
+                'default_branch_id',
+                'is_active',
+            ])
             ->logOnlyDirty();
     }
 }

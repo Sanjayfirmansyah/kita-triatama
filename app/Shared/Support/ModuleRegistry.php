@@ -10,8 +10,8 @@ class ModuleRegistry
     public static function all(): array
     {
         return [
-            ['key' => 'core', 'name' => 'Core & Keamanan', 'prefix' => '/core', 'status' => 'active', 'description' => 'Auth Fortify 2FA, Sanctum API, RBAC, Activity Log, Backup'],
-            ['key' => 'master', 'name' => 'Master Data', 'prefix' => '/master', 'status' => 'planned', 'description' => 'Customers, Vendors, Items, Trucks, Drivers, Wastes, COA'],
+            ['key' => 'core', 'name' => 'Core & Keamanan', 'prefix' => '/core', 'status' => 'active', 'description' => 'Pengguna, Role & Permission, Menu Dinamis, Keamanan 2FA, Audit Log'],
+            ['key' => 'master', 'name' => 'Master Data', 'prefix' => '/master', 'status' => 'active', 'description' => 'Perusahaan (PT), Cabang, Divisi/Departemen, Rekening Bank & Kas'],
             ['key' => 'accounting', 'name' => 'Accounting', 'prefix' => '/accounting', 'status' => 'planned', 'description' => 'Invoices, Purchasing, Journals, Petty Cash, Assets'],
             ['key' => 'hrga', 'name' => 'HRGA & KPI', 'prefix' => '/hrga', 'status' => 'planned', 'description' => 'Employees, Attendance, Leaves, Overtimes, KPI & OKR'],
             ['key' => 'hse', 'name' => 'HSE', 'prefix' => '/hse', 'status' => 'planned', 'description' => 'COR, COT, Licensing, Incidents, Vehicle Inspections'],

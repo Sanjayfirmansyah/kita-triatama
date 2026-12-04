@@ -15,13 +15,12 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { navigation } from "@/config/navigation"
 import type { NavGroup, SharedProps } from "@/types"
 
 export function AppSidebar({
   ...props
 }: React.ComponentProps<typeof Sidebar>) {
-  const { auth } = usePage<SharedProps>().props
+  const { auth, navigation = [] } = usePage<SharedProps>().props
   const [searchQuery, setSearchQuery] = React.useState("")
 
   const filteredNavigation = React.useMemo<readonly NavGroup[]>(() => {
@@ -55,7 +54,7 @@ export function AppSidebar({
         return { ...group, items: matchedItems }
       })
       .filter((group): group is NavGroup => group !== null)
-  }, [searchQuery])
+  }, [navigation, searchQuery])
 
   return (
     <Sidebar variant="inset" {...props} collapsible="icon">

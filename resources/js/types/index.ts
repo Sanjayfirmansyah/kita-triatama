@@ -1,7 +1,6 @@
-import type { LucideIcon } from "lucide-react"
-
 export interface AuthUser {
   id: number
+  code?: string | null
   name: string
   email: string
   roles: string[]
@@ -15,30 +14,35 @@ export interface FlashMessages {
   status?: string | null
 }
 
-export interface SharedProps {
-  auth: {
-    user: AuthUser | null
-  }
-  flash: FlashMessages
-  appName: string
-  turnstileSiteKey: string | null
-  [key: string]: unknown
-}
-
 export interface NavSubItem {
+  id: number
   title: string
   url: string
+  permission_name?: string | null
 }
 
 export interface NavItem {
+  id: number
   title: string
   url: string
-  icon?: LucideIcon
-  badge?: string
+  icon?: string | null
+  badge?: string | null
+  permission_name?: string | null
   items?: readonly NavSubItem[]
 }
 
 export interface NavGroup {
   label: string
   items: readonly NavItem[]
+}
+
+export interface SharedProps {
+  auth: {
+    user: AuthUser | null
+  }
+  navigation: readonly NavGroup[]
+  flash: FlashMessages
+  appName: string
+  turnstileSiteKey: string | null
+  [key: string]: unknown
 }

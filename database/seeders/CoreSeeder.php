@@ -18,7 +18,19 @@ class CoreSeeder extends Seeder
         $permissions = [
             'core.users.view',
             'core.users.manage',
+            'core.roles.view',
+            'core.roles.manage',
+            'core.menus.view',
+            'core.menus.manage',
             'master.view',
+            'master.companies.view',
+            'master.companies.manage',
+            'master.branches.view',
+            'master.branches.manage',
+            'master.departments.view',
+            'master.departments.manage',
+            'master.bank_accounts.view',
+            'master.bank_accounts.manage',
             'accounting.view',
             'hrga.view',
             'hse.view',
@@ -33,21 +45,93 @@ class CoreSeeder extends Seeder
             Permission::findOrCreate($permission, 'web');
         }
 
-        $superAdminRole = Role::findOrCreate('super-admin', 'web');
-        Role::findOrCreate('admin', 'web');
-        Role::findOrCreate('staff', 'web');
+        $rolePermissions = [
+            'super-admin' => $permissions,
+            'admin' => [
+                'core.users.view',
+                'core.users.manage',
+                'core.roles.view',
+                'core.roles.manage',
+                'core.menus.view',
+                'core.menus.manage',
+                'master.view',
+                'master.companies.view',
+                'master.companies.manage',
+                'master.branches.view',
+                'master.branches.manage',
+                'master.departments.view',
+                'master.departments.manage',
+                'master.bank_accounts.view',
+                'master.bank_accounts.manage',
+            ],
+            'director' => [
+                'master.view',
+                'master.companies.view',
+                'master.branches.view',
+                'master.departments.view',
+                'master.bank_accounts.view',
+                'accounting.view',
+                'hrga.view',
+                'hse.view',
+                'transport.view',
+                'warehouse.view',
+                'marketing.view',
+                'production.view',
+                'it.view',
+            ],
+            'acc-manager' => [
+                'accounting.view',
+                'master.view',
+                'master.companies.view',
+                'master.branches.view',
+                'master.bank_accounts.view',
+                'master.bank_accounts.manage',
+            ],
+            'acc-staff' => [
+                'accounting.view',
+                'master.view',
+                'master.companies.view',
+                'master.branches.view',
+                'master.bank_accounts.view',
+            ],
+            'finance-cashier' => [
+                'accounting.view',
+                'master.view',
+                'master.bank_accounts.view',
+            ],
+            'staff' => [
+                'master.view',
+            ],
+        ];
 
-        $superAdminRole->syncPermissions($permissions);
+        $superAdminRole = null;
+
+        foreach ($rolePermissions as $roleName => $assignedPermissions) {
+            $role = Role::findOrCreate($roleName, 'web');
+            $role->syncPermissions($assignedPermissions);
+
+            if ($roleName === 'super-admin') {
+                $superAdminRole = $role;
+            }
+        }
 
         $superAdmin = User::query()->updateOrCreate(
             ['email' => 'superadmin@triatama.id'],
             [
+                'code' => 'SUPERADMIN',
                 'name' => 'Super Admin',
                 'password' => Hash::make('12345678'),
                 'email_verified_at' => now(),
+                'is_active' => true,
             ]
         );
 
-        $superAdmin->syncRoles([$superAdminRole]);
+        if ($superAdminRole) {
+            $superAdmin->syncRoles([$superAdminRole]);
+        }
+
+        $this->call([
+            MenuSeeder::class,
+        ]);
     }
 }

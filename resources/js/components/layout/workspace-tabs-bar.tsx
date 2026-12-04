@@ -1,32 +1,17 @@
 import * as React from "react"
-import { FileTextIcon, XIcon } from "lucide-react"
+import { usePage } from "@inertiajs/react"
+import { FileTextIcon, XIcon, type LucideIcon } from "lucide-react"
 
 import {
   MAX_WORKSPACE_TABS,
   normalizeTabKey,
   useWorkspaceTabs,
 } from "@/components/layout/workspace-tabs-provider"
-import { navigation } from "@/config/navigation"
-import type { NavItem } from "@/types"
-
-const iconByPath = new Map<string, NavItem["icon"]>()
-
-for (const group of navigation) {
-  for (const item of group.items) {
-    if (item.icon) {
-      iconByPath.set(normalizeTabKey(item.url), item.icon)
-    }
-    if (item.items) {
-      for (const sub of item.items) {
-        if (item.icon) {
-          iconByPath.set(normalizeTabKey(sub.url), item.icon)
-        }
-      }
-    }
-  }
-}
+import { getMenuIcon } from "@/lib/menu-icons"
+import type { SharedProps } from "@/types"
 
 export function WorkspaceTabsBar() {
+  const { navigation = [] } = usePage<SharedProps>().props
   const {
     tabs,
     activeKey,
@@ -36,6 +21,24 @@ export function WorkspaceTabsBar() {
     closeOtherTabs,
     dismissNotice,
   } = useWorkspaceTabs()
+
+  const iconByPath = React.useMemo(() => {
+    const map = new Map<string, LucideIcon>()
+    for (const group of navigation) {
+      for (const item of group.items) {
+        const Icon = getMenuIcon(item.icon)
+        if (Icon) {
+          map.set(normalizeTabKey(item.url), Icon)
+          if (item.items) {
+            for (const sub of item.items) {
+              map.set(normalizeTabKey(sub.url), Icon)
+            }
+          }
+        }
+      }
+    }
+    return map
+  }, [navigation])
 
   if (tabs.length === 0) {
     return null

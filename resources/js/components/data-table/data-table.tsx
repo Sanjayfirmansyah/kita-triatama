@@ -44,6 +44,7 @@ interface DataTableProps<TData extends RowData> {
   data: TData[]
   searchPlaceholder?: string
   emptyMessage?: string
+  toolbarActions?: React.ReactNode
 }
 
 export function DataTable<TData extends RowData>({
@@ -52,6 +53,7 @@ export function DataTable<TData extends RowData>({
   data,
   searchPlaceholder = "Cari data...",
   emptyMessage = "Tidak ada data.",
+  toolbarActions,
 }: DataTableProps<TData>) {
   const [search, setSearch] = React.useState("")
 
@@ -76,22 +78,29 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="relative w-full max-w-xs">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => handleSearch(e.target.value)}
-            placeholder={searchPlaceholder}
-            className="pl-8"
-          />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-1 flex-wrap items-center gap-2">
+          <div className="relative w-full sm:max-w-xs">
+            <SearchIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={search}
+              onChange={(e) => handleSearch(e.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              className="pl-8"
+            />
+          </div>
+          {toolbarActions}
         </div>
         <div className="text-xs text-muted-foreground">
           {table.getFilteredRowModel().rows.length} baris
         </div>
       </div>
 
-      <div className="rounded-md border">
+      <div className="overflow-x-auto rounded-md border">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -108,7 +117,10 @@ export function DataTable<TData extends RowData>({
                           header.column.columnDef.header,
                           header.getContext()
                         )}
-                        <ArrowUpDownIcon className="size-3.5 text-muted-foreground" />
+                        <ArrowUpDownIcon
+                          aria-hidden="true"
+                          className="size-3.5 text-muted-foreground"
+                        />
                       </button>
                     ) : (
                       flexRender(
@@ -151,6 +163,7 @@ export function DataTable<TData extends RowData>({
 
       <div className="flex items-center justify-end gap-2">
         <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => table.previousPage()}
@@ -159,6 +172,7 @@ export function DataTable<TData extends RowData>({
           Sebelumnya
         </Button>
         <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => table.nextPage()}

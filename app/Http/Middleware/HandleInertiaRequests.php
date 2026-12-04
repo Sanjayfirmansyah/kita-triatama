@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Modules\Core\Services\MenuTreeService;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -25,6 +26,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,
+                    'code' => $user->code,
                     'name' => $user->name,
                     'email' => $user->email,
                     'roles' => $user->getRoleNames()->values()->all(),
@@ -32,6 +34,7 @@ class HandleInertiaRequests extends Middleware
                     'two_factor_enabled' => ! is_null($user->two_factor_confirmed_at),
                 ] : null,
             ],
+            'navigation' => $user ? app(MenuTreeService::class)->getSidebarGroupsForUser($user) : [],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
