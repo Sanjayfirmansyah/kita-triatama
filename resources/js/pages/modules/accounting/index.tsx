@@ -3,6 +3,8 @@ import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   ChevronRightIcon,
+  FileSpreadsheetIcon,
+  LandmarkIcon,
   ListTreeIcon,
   ScaleIcon,
 } from "lucide-react"
@@ -16,7 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { AppLayout } from "@/layouts/app-layout"
-import { formatIdr } from "@/lib/accounting-format"
+import { formatDateId, formatIdr } from "@/lib/accounting-format"
 
 interface CompanyAccountingSummary {
   id: number
@@ -32,6 +34,9 @@ interface CompanyAccountingSummary {
   difference: string
   is_balanced: boolean
   duplicate_code_count: number
+  journals_count: number
+  draft_journals_count: number
+  latest_journal_date: string | null
 }
 
 interface AccountingIndexProps {
@@ -39,6 +44,7 @@ interface AccountingIndexProps {
   access: {
     coa: boolean
     beginning_balance: boolean
+    reports: boolean
   }
 }
 
@@ -51,7 +57,7 @@ export default function AccountingIndexPage({
       key: "coa",
       title: "Perkiraan (COA)",
       description:
-        "Kelola struktur akun 5 level, kode otomatis/manual, klasifikasi jenis jurnal (42 tipe), posisi urutan, dan export Excel.",
+        "Kelola struktur akun 5 level, kode otomatis/manual, klasifikasi 42 jenis jurnal, urutan, dan export Excel.",
       href: "/accounting/coa",
       icon: ListTreeIcon,
       accent:
@@ -62,12 +68,45 @@ export default function AccountingIndexPage({
       key: "beginning_balance",
       title: "Saldo Awal",
       description:
-        "Atur saldo awal Debet/Kredit perkiraan Level 5 per entitas PT melalui edit cepat maupun Export/Import Excel kompatibel acc.",
+        "Atur saldo awal Debet/Kredit perkiraan Level 5 per entitas PT melalui edit cepat maupun Export/Import Excel.",
       href: "/accounting/beginning-balances",
       icon: ScaleIcon,
       accent:
         "bg-[#159c9b]/12 text-[#159c9b] dark:bg-[#2ec4c2]/20 dark:text-[#4dd0cf]",
       allowed: access.beginning_balance,
+    },
+    {
+      key: "balance_sheet",
+      title: "Laporan Neraca (%)",
+      description:
+        "Neraca Aktiva vs Kewajiban & Ekuitas berdampingan dengan komposisi (%), rincian L/R Berjalan YTD, dan audit selisih.",
+      href: "/accounting/reports/balance-sheet",
+      icon: LandmarkIcon,
+      accent:
+        "bg-[#092f60]/10 text-[#092f60] dark:bg-[#3894e0]/20 dark:text-[#6db8f7]",
+      allowed: access.reports,
+    },
+    {
+      key: "trial_balance",
+      title: "Neraca Saldo",
+      description:
+        "Ringkasan Saldo Awal, Mutasi, Penyesuaian, dan Saldo Akhir D/K seluruh akun Level 5 dengan filter cepat.",
+      href: "/accounting/reports/trial-balance",
+      icon: ScaleIcon,
+      accent:
+        "bg-[#159c9b]/12 text-[#159c9b] dark:bg-[#2ec4c2]/20 dark:text-[#4dd0cf]",
+      allowed: access.reports,
+    },
+    {
+      key: "worksheet",
+      title: "Neraca Lajur (12 Kolom)",
+      description:
+        "Kertas kerja 12 kolom (Saldo Awal, Mutasi, Penyesuaian, Saldo Akhir, Laba Rugi, Neraca) + baris Laba/Rugi Bersih.",
+      href: "/accounting/reports/worksheet",
+      icon: FileSpreadsheetIcon,
+      accent:
+        "bg-[#092f60]/10 text-[#092f60] dark:bg-[#3894e0]/20 dark:text-[#6db8f7]",
+      allowed: access.reports,
     },
   ]
 
@@ -80,13 +119,13 @@ export default function AccountingIndexPage({
               Modul Accounting Satu Pintu (Multi-PT)
             </CardTitle>
             <CardDescription>
-              Tahap 1 Migrasi dari sistem legacy acc: Master Perkiraan (COA) dan
-              Saldo Awal terisolasi per entitas PT dengan validasi keseimbangan
-              eksak.
+              Migrasi sistem legacy acc ke KITA: Master Perkiraan (COA), Saldo
+              Awal, serta rangkaian Laporan Neraca (Neraca %, Neraca Saldo,
+              Neraca Lajur) dengan perhitungan presisi tinggi.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {quickMenus.map((menu) => {
                 const Icon = menu.icon
                 const cardBody = (
@@ -134,11 +173,11 @@ export default function AccountingIndexPage({
         <Card className="border-border/80">
           <CardHeader>
             <CardTitle className="text-base text-[#092f60] dark:text-[#edf5ff]">
-              Status COA & Keseimbangan Saldo Awal per Entitas PT
+              Status COA, Saldo Awal &amp; Jurnal per Entitas PT
             </CardTitle>
             <CardDescription>
-              Klik entitas PT untuk langsung membuka Daftar Perkiraan (COA) atau
-              Saldo Awal milik perusahaan tersebut.
+              Klik entitas PT untuk langsung membuka Master COA, Saldo Awal,
+              atau Laporan Neraca perusahaan tersebut.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -150,7 +189,7 @@ export default function AccountingIndexPage({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-semibold text-[#092f60] dark:text-[#6db8f7]">
                           {item.code}
                         </span>
@@ -160,6 +199,14 @@ export default function AccountingIndexPage({
                             className="border-amber-500/60 text-[11px] text-amber-700 dark:text-amber-300"
                           >
                             {item.duplicate_code_count} kode duplikat legacy
+                          </Badge>
+                        )}
+                        {item.draft_journals_count > 0 && (
+                          <Badge
+                            variant="outline"
+                            className="border-[#4386c4]/50 text-[11px] text-[#092f60] dark:text-[#9bc9f6]"
+                          >
+                            {item.draft_journals_count} jurnal draft
                           </Badge>
                         )}
                       </div>
@@ -188,7 +235,7 @@ export default function AccountingIndexPage({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-3 text-xs">
+                  <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-4">
                     <div>
                       <div className="text-muted-foreground">Total COA</div>
                       <div className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
@@ -196,6 +243,15 @@ export default function AccountingIndexPage({
                       </div>
                       <div className="text-[11px] text-muted-foreground">
                         Lv 5: {item.total_level5.toLocaleString("id-ID")}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-muted-foreground">Total Jurnal</div>
+                      <div className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
+                        {item.journals_count.toLocaleString("id-ID")}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        s/d {formatDateId(item.latest_journal_date)}
                       </div>
                     </div>
                     <div>
@@ -216,20 +272,45 @@ export default function AccountingIndexPage({
                     {access.coa && (
                       <Link
                         href={`/accounting/coa?company_id=${item.id}`}
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                       >
-                        Buka Perkiraan (COA)
-                        <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+                        COA
+                        <ChevronRightIcon aria-hidden="true" className="size-3" />
                       </Link>
                     )}
                     {access.beginning_balance && (
                       <Link
                         href={`/accounting/beginning-balances?company_id=${item.id}`}
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                       >
-                        Buka Saldo Awal
-                        <ChevronRightIcon aria-hidden="true" className="size-3.5" />
+                        Saldo Awal
+                        <ChevronRightIcon aria-hidden="true" className="size-3" />
                       </Link>
+                    )}
+                    {access.reports && (
+                      <>
+                        <Link
+                          href={`/accounting/reports/balance-sheet?company_id=${item.id}`}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#092f60]/30 bg-[#092f60]/8 px-2.5 py-1.5 text-xs font-semibold text-[#092f60] transition-colors hover:bg-[#092f60]/15 dark:border-[#3894e0]/40 dark:bg-[#3894e0]/15 dark:text-[#9bc9f6]"
+                        >
+                          Neraca (%)
+                          <ChevronRightIcon aria-hidden="true" className="size-3" />
+                        </Link>
+                        <Link
+                          href={`/accounting/reports/trial-balance?company_id=${item.id}`}
+                          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                          Neraca Saldo
+                          <ChevronRightIcon aria-hidden="true" className="size-3" />
+                        </Link>
+                        <Link
+                          href={`/accounting/reports/worksheet?company_id=${item.id}`}
+                          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                          Neraca Lajur
+                          <ChevronRightIcon aria-hidden="true" className="size-3" />
+                        </Link>
+                      </>
                     )}
                   </div>
                 </div>

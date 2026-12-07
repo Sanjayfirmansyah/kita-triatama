@@ -131,6 +131,24 @@ class MenuSeeder extends Seeder
                         'permission_name' => 'accounting.beginning_balance.view',
                         'sort_order' => 30,
                     ],
+                    [
+                        'title' => 'Neraca (%)',
+                        'url' => '/accounting/reports/balance-sheet',
+                        'permission_name' => 'accounting.reports.view',
+                        'sort_order' => 40,
+                    ],
+                    [
+                        'title' => 'Neraca Saldo',
+                        'url' => '/accounting/reports/trial-balance',
+                        'permission_name' => 'accounting.reports.view',
+                        'sort_order' => 50,
+                    ],
+                    [
+                        'title' => 'Neraca Lajur',
+                        'url' => '/accounting/reports/worksheet',
+                        'permission_name' => 'accounting.reports.view',
+                        'sort_order' => 60,
+                    ],
                 ],
             ],
             [

@@ -22,6 +22,11 @@ export function formatIdrOrDash(
   return idrFormatter.format(num)
 }
 
+export function formatPercent(value: number | null | undefined): string {
+  const num = typeof value === "number" && Number.isFinite(value) ? value : 0
+  return `${idrFormatter.format(num)}%`
+}
+
 export function formatDateId(isoDate: string | null | undefined): string {
   if (!isoDate) return "-"
   const parts = isoDate.slice(0, 10).split("-")

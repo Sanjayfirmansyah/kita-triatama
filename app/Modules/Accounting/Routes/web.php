@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Accounting\Http\Controllers\AccountingDashboardController;
 use Modules\Accounting\Http\Controllers\BeginningBalancesController;
 use Modules\Accounting\Http\Controllers\ChartOfAccountsController;
+use Modules\Accounting\Http\Controllers\NeracaReportsController;
 
 Route::middleware(['auth'])->prefix('accounting')->name('accounting.')->group(function () {
     Route::get('/', AccountingDashboardController::class)
@@ -47,4 +48,13 @@ Route::middleware(['auth'])->prefix('accounting')->name('accounting.')->group(fu
     Route::post('/beginning-balances/import', [BeginningBalancesController::class, 'import'])
         ->middleware('permission:accounting.beginning_balance.manage')
         ->name('beginning-balances.import');
+
+    Route::prefix('reports')->name('reports.')->middleware('permission:accounting.reports.view')->group(function () {
+        Route::get('/balance-sheet', [NeracaReportsController::class, 'balanceSheet'])->name('balance-sheet');
+        Route::get('/balance-sheet/export', [NeracaReportsController::class, 'exportBalanceSheet'])->name('balance-sheet.export');
+        Route::get('/trial-balance', [NeracaReportsController::class, 'trialBalance'])->name('trial-balance');
+        Route::get('/trial-balance/export', [NeracaReportsController::class, 'exportTrialBalance'])->name('trial-balance.export');
+        Route::get('/worksheet', [NeracaReportsController::class, 'worksheet'])->name('worksheet');
+        Route::get('/worksheet/export', [NeracaReportsController::class, 'exportWorksheet'])->name('worksheet.export');
+    });
 });

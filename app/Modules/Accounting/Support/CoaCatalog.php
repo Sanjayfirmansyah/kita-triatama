@@ -71,6 +71,66 @@ final class CoaCatalog
         ['value' => 'beban_non_operasional', 'label' => 'Beban Non Operasional', 'category' => 'Laba / Rugi', 'default_normal_balance' => 'D', 'default_group' => 'laba-rugi'],
     ];
 
+    public const CURRENT_ASSET_TYPES = [
+        'aset',
+        'aset_lancar',
+        'kas_setara_kas',
+        'investasi',
+        'piutang',
+        'piutang_pemegang_saham',
+        'piutang_afiliasi',
+        'piutang_karyawan',
+        'piutang_lain_lain',
+        'piutang_pajak',
+        'persediaan_barang',
+        'uang_muka_pembelian',
+        'pajak_dibayar_dimuka',
+        'beban_dibayar_dimuka',
+    ];
+
+    public const NON_CURRENT_ASSET_TYPES = [
+        'aset_tidak_lancar',
+        'investasi_jangka_panjang',
+        'aset_tetap',
+        'akumulasi_depresiasi',
+        'aset_lain_lain',
+    ];
+
+    public const CURRENT_LIABILITY_TYPES = [
+        'kewajiban',
+        'kewajiban_lancar',
+        'hutang_usaha',
+        'hutang_afiliasi',
+        'pendapatan_diterima_dimuka',
+        'biaya_yang_masih_harus_dibayar',
+        'hutang_pajak',
+        'hutang_bank',
+        'hutang_leasing',
+        'hutang_pemegang_saham',
+        'hutang_karyawan',
+        'hutang_lain_lain',
+    ];
+
+    public const NON_CURRENT_LIABILITY_TYPES = [
+        'kewajiban_tidak_lancar',
+        'kewajiban_pajak_tangguhan',
+    ];
+
+    public const EQUITY_TYPES = [
+        'ekuitas',
+    ];
+
+    public const INCOME_STATEMENT_TYPES = [
+        'pendapatan',
+        'retur_pendapatan',
+        'potongan_pendapatan',
+        'beban_pokok_pendapatan',
+        'beban_pendapatan',
+        'beban_administrasi_umum',
+        'pendapatan_non_operasional',
+        'beban_non_operasional',
+    ];
+
     public const ASSET_TYPES = [
         'aset',
         'aset_lancar',
@@ -168,6 +228,32 @@ final class CoaCatalog
     public static function isLiabilityOrEquityType(string $type): bool
     {
         return in_array($type, self::LIABILITY_EQUITY_TYPES, true);
+    }
+
+    public static function isIncomeStatementType(string $type): bool
+    {
+        return in_array($type, self::INCOME_STATEMENT_TYPES, true);
+    }
+
+    public static function balanceSheetSection(string $type): ?string
+    {
+        if (in_array($type, self::CURRENT_ASSET_TYPES, true)) {
+            return 'aset_lancar';
+        }
+        if (in_array($type, self::NON_CURRENT_ASSET_TYPES, true)) {
+            return 'aset_tidak_lancar';
+        }
+        if (in_array($type, self::CURRENT_LIABILITY_TYPES, true)) {
+            return 'kewajiban_lancar';
+        }
+        if (in_array($type, self::NON_CURRENT_LIABILITY_TYPES, true)) {
+            return 'kewajiban_tidak_lancar';
+        }
+        if (in_array($type, self::EQUITY_TYPES, true)) {
+            return 'ekuitas';
+        }
+
+        return null;
     }
 
     public static function detectContraAccount(string $journalType, string $normalBalance): bool

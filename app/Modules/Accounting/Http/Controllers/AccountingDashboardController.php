@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Accounting\Models\Journal;
 use Modules\Accounting\Services\CoaService;
 use Modules\Master\Models\Company;
 
@@ -23,10 +24,14 @@ class AccountingDashboardController extends Controller
 
         $companySummaries = $companies
             ->map(function (Company $company) use ($coaService): array {
-                $summary = $coaService->getBeginningBalanceSummary((int) $company->id);
+                $companyId = (int) $company->id;
+                $summary = $coaService->getBeginningBalanceSummary($companyId);
+                $journalsCount = Journal::query()->where('company_id', $companyId)->count();
+                $draftCount = Journal::query()->where('company_id', $companyId)->where('status', 'draft')->count();
+                $latestDate = Journal::query()->where('company_id', $companyId)->max('journal_date');
 
                 return [
-                    'id' => (int) $company->id,
+                    'id' => $companyId,
                     'code' => $company->code,
                     'name' => $company->name,
                     'legal_name' => $company->legal_name,
@@ -39,6 +44,9 @@ class AccountingDashboardController extends Controller
                     'difference' => $summary['difference'],
                     'is_balanced' => $summary['is_balanced'],
                     'duplicate_code_count' => $summary['duplicate_code_count'],
+                    'journals_count' => $journalsCount,
+                    'draft_journals_count' => $draftCount,
+                    'latest_journal_date' => $latestDate ? substr((string) $latestDate, 0, 10) : null,
                 ];
             })
             ->values()
@@ -49,6 +57,7 @@ class AccountingDashboardController extends Controller
             'access' => [
                 'coa' => $isSuperAdmin || (bool) $user?->can('accounting.coa.view'),
                 'beginning_balance' => $isSuperAdmin || (bool) $user?->can('accounting.beginning_balance.view'),
+                'reports' => $isSuperAdmin || (bool) $user?->can('accounting.reports.view'),
             ],
         ]);
     }
