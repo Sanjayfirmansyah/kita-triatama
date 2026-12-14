@@ -1,0 +1,199 @@
+name: Deploy KITA to Shared Hosting (SSH)
+
+on:
+  push:
+    branches:
+      - development
+      - production
+  workflow_dispatch:
+
+concurrency:
+  group: kita-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy KITA (${{ github.ref_name }})
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine target environment
+        id: target
+        shell: bash
+        run: |
+          if [ "${{ github.ref_name }}" = "production" ]; then
+            echo "env_name=production" >> "$GITHUB_OUTPUT"
+            echo "domain=kita.triatama.com" >> "$GITHUB_OUTPUT"
+            echo "deploy_path=${{ secrets.PROD_DEPLOY_PATH || '/public_html/triatama.id/prod-kita' }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.ref_name }}" = "development" ]; then
+            echo "env_name=development" >> "$GITHUB_OUTPUT"
+            echo "domain=dev-kita.triatama.com" >> "$GITHUB_OUTPUT"
+            echo "deploy_path=${{ secrets.DEV_DEPLOY_PATH || '/public_html/triatama.id/dev-kita' }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Branch '${{ github.ref_name }}' is not configured for deployment (use development or production)."
+            exit 1
+          fi
+
+      - name: Validate required secrets
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_PATH: ${{ steps.target.outputs.deploy_path }}
+        run: |
+          missing=0
+          for var in SSH_HOST SSH_USER SSH_PRIVATE_KEY DEPLOY_PATH; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Secret for $var"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Setup PHP 8.5 & install Composer dependencies
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo, pdo_mysql, bcmath, gd, zip, intl, xml, ctype, fileinfo
+          coverage: none
+
+      - name: Composer install (production)
+        run: composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Build frontend assets (Vite)
+        run: |
+          npm ci
+          npm run build
+          rm -f public/hot
+
+      - name: Setup SSH key
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+            echo "::error::SSH_PRIVATE_KEY tidak valid, salah format (.ppk/public key), atau masih memakai passphrase."
+            exit 1
+          fi
+          ssh-keygen -lf ~/.ssh/deploy_key
+
+      - name: Deploy files via tar over SSH
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ steps.target.outputs.deploy_path }}
+          DOMAIN: ${{ steps.target.outputs.domain }}
+        run: |
+          HOST="$(printf '%s' "$SSH_HOST" | xargs)"
+          PORT="$(printf '%s' "${SSH_PORT:-22}" | xargs)"
+          USER="$(printf '%s' "$SSH_USER" | xargs)"
+          RAW_DIR="$(printf '%s' "$DEPLOY_PATH" | xargs)"
+          RAW_DIR="${RAW_DIR%/}"
+
+          echo "Deploying KITA branch '${{ github.ref_name }}' (${DOMAIN}) to ${USER}@${HOST}:${RAW_DIR} (port ${PORT})"
+
+          tar -czf - \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./.env' \
+            --exclude='./.env.*' \
+            --exclude='./node_modules' \
+            --exclude='./public/hot' \
+            --exclude='./storage/logs/*' \
+            --exclude='./storage/framework/cache/data/*' \
+            --exclude='./storage/framework/sessions/*' \
+            --exclude='./storage/framework/views/*' \
+            --exclude='./storage/app/clickup/*' \
+            --exclude='./tests' \
+            --exclude='./.well-known' \
+            --exclude='./cgi-bin' \
+            --exclude='./php.ini' \
+            --exclude='./.user.ini' \
+            --exclude='./.ftpquota' \
+            --exclude='./error_log' \
+            . | ssh -i ~/.ssh/deploy_key -p "${PORT}" \
+              -o BatchMode=yes -o IdentitiesOnly=yes -o PubkeyAcceptedAlgorithms=+ssh-rsa \
+              -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+              "${USER}@${HOST}" "TARGET_DIR='${RAW_DIR}'; if [ ! -d '/public_html' ] && [ -d \"\${HOME}/public_html\" ] && [ \"\${TARGET_DIR#/public_html/}\" != \"\${TARGET_DIR}\" ]; then TARGET_DIR=\"\${HOME}\${TARGET_DIR}\"; fi; mkdir -p \"\${TARGET_DIR}\" && tar -xzf - --no-same-owner -C \"\${TARGET_DIR}\" && echo \"Extracted cleanly into: \${TARGET_DIR}\""
+
+      - name: Prepare runtime folders, migrate, and refresh caches
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ steps.target.outputs.deploy_path }}
+        run: |
+          HOST="$(printf '%s' "$SSH_HOST" | xargs)"
+          PORT="$(printf '%s' "${SSH_PORT:-22}" | xargs)"
+          USER="$(printf '%s' "$SSH_USER" | xargs)"
+          RAW_DIR="$(printf '%s' "$DEPLOY_PATH" | xargs)"
+          RAW_DIR="${RAW_DIR%/}"
+
+          ssh -i ~/.ssh/deploy_key -p "${PORT}" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o PubkeyAcceptedAlgorithms=+ssh-rsa \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            "${USER}@${HOST}" bash -s -- "${RAW_DIR}" << 'EOF'
+            set -e
+            TARGET_DIR="$1"
+            if [[ "$TARGET_DIR" == /public_html/* ]] && [ ! -d "/public_html" ] && [ -d "$HOME/public_html" ]; then
+              TARGET_DIR="${HOME}${TARGET_DIR}"
+            fi
+
+            cd "${TARGET_DIR}"
+
+            mkdir -p \
+              storage/app/public \
+              storage/app/clickup \
+              storage/framework/cache/data \
+              storage/framework/sessions \
+              storage/framework/testing \
+              storage/framework/views \
+              storage/logs \
+              bootstrap/cache
+
+            chmod -R 775 storage bootstrap/cache || true
+
+            PHP_BIN=""
+            for cand in /usr/local/bin/ea-php85 /usr/local/bin/ea-php84 /usr/bin/php8.5 /usr/bin/php8.4 php85 php84 php; do
+              if command -v "$cand" >/dev/null 2>&1; then
+                PHP_BIN="$cand"
+                break
+              fi
+            done
+
+            if [ -f ".env" ] && [ -n "$PHP_BIN" ]; then
+              echo "Using PHP binary: $($PHP_BIN -v | head -n 1)"
+              $PHP_BIN artisan migrate --force
+              $PHP_BIN artisan optimize:clear
+              $PHP_BIN artisan config:cache
+              $PHP_BIN artisan route:cache
+              $PHP_BIN artisan view:cache
+              echo "Laravel migration and caches updated."
+            else
+              echo "::warning::.env belum ada di ${TARGET_DIR} atau binary PHP tidak ditemukan — skip artisan migrate/cache. Buat .env lalu jalankan php artisan migrate --force."
+            fi
+          EOF
+
+      - name: Cleanup SSH key
+        if: always()
+        shell: bash
+        run: rm -f ~/.ssh/deploy_key

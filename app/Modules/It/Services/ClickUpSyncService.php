@@ -32,9 +32,39 @@ class ClickUpSyncService
         ['pillar' => 'DIGITAL MARKETING', 'list_id' => '1100330000234857', 'list_name' => 'Mozaik'],
     ];
 
+    public const DEFAULT_MEMBERS = [
+        ['clickup_user_id' => '37555159', 'name' => 'Akhmad Sanjay Firmansyah', 'email' => 'sanjayfirmanzyah@gmail.com', 'division' => 'IT SOFTWARE', 'role_label' => 'Lead Developer / Infra'],
+        ['clickup_user_id' => '119461687', 'name' => 'eva nurafny', 'email' => 'evanurafny@gmail.com', 'division' => 'IT SOFTWARE', 'role_label' => 'Software Developer'],
+        ['clickup_user_id' => '119461689', 'name' => 'Mirza Marwa Rosyidah', 'email' => 'mirzamarwa76@gmail.com', 'division' => 'IT SOFTWARE', 'role_label' => 'Software Developer'],
+        ['clickup_user_id' => '119461690', 'name' => 'Ahid Ilmi', 'email' => 'ahid.ilmi284@gmail.com', 'division' => 'IT HARDWARE', 'role_label' => 'IT Hardware & Support'],
+        ['clickup_user_id' => '119461688', 'name' => 'Qwaysh Bintang', 'email' => 'qwayshb@gmail.com', 'division' => 'DIGITAL MARKETING', 'role_label' => 'Digital Marketing'],
+    ];
+
     public function ensureSeeded(?int $userId = null): void
     {
-        if (ClickUpTask::query()->count() === 0) {
+        if (ClickUpMember::query()->count() === 0) {
+            foreach (self::DEFAULT_MEMBERS as $m) {
+                ClickUpMember::query()->updateOrCreate(
+                    ['clickup_user_id' => $m['clickup_user_id']],
+                    array_merge($m, ['is_active' => true])
+                );
+            }
+        }
+
+        if (ClickUpTask::query()->count() > 0) {
+            return;
+        }
+
+        if (trim((string) (config('services.clickup.token') ?: env('CLICKUP_API_TOKEN', ''))) !== '') {
+            try {
+                $this->syncFromClickUpApi(null, $userId);
+                return;
+            } catch (\Throwable) {
+                // Fall through to local snapshot if available
+            }
+        }
+
+        if (is_file(storage_path('app/clickup/latest_snapshot.json'))) {
             $this->importSnapshot($userId);
         }
     }

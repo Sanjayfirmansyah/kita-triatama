@@ -214,6 +214,25 @@ class MenuSeeder extends Seeder
                 'permission_name' => 'it.view',
                 'sort_order' => 80,
             ],
+
+            // Dasboard Task IT
+            [
+                'group_label' => 'Dasboard Task IT',
+                'group_order' => 50,
+                'title' => 'Dasboard Task IT',
+                'url' => '/',
+                'icon' => 'folder',
+                'permission_name' => null,
+                'sort_order' => 10,
+                'children' => [
+                    [
+                        'title' => 'Dasboard',
+                        'url' => '/dasboardManagement',
+                        'permission_name' => null,
+                        'sort_order' => 10,
+                    ],
+                ],
+            ],
         ];
 
         foreach ($topMenus as $item) {
