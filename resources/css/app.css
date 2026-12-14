@@ -234,6 +234,66 @@ html.dark {
   }
 }
 
+@keyframes kita-loading-bar {
+  0% {
+    transform: translateX(-110%);
+  }
+  50% {
+    transform: translateX(90%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.kita-loading-bar-track {
+  animation: kita-loading-bar 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kita-loading-bar-track {
+    animation: none;
+    width: 100%;
+    opacity: 0.75;
+  }
+}
+
+@keyframes kita-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kita-toast-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.kita-toast-in {
+  animation: kita-toast-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kita-toast-progress {
+  animation-name: kita-toast-shrink;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kita-toast-in {
+    animation: none;
+  }
+}
+
 /* KITA ERP Auth Split Layout (matching kita_erp_login reference, light & dark) */
 @media (min-width: 901px) {
   html:has(.kita-auth-page),
@@ -414,5 +474,24 @@ html.dark {
   .kita-login-card {
     padding: 25px 20px;
     border-radius: 18px;
+  }
+}
+
+@media print {
+  [data-slot="sidebar"],
+  [data-sidebar="sidebar"],
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

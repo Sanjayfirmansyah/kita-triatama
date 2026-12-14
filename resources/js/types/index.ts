@@ -11,6 +11,8 @@ export interface AuthUser {
 export interface FlashMessages {
   success?: string | null
   error?: string | null
+  warning?: string | null
+  info?: string | null
   status?: string | null
 }
 
