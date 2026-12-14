@@ -9,7 +9,9 @@ import {
   ExternalLinkIcon,
   FilterXIcon,
   ListChecksIcon,
+  Maximize2Icon,
   MessageSquarePlusIcon,
+  Minimize2Icon,
   PencilLineIcon,
   PrinterIcon,
   RefreshCwIcon,
@@ -313,6 +315,20 @@ export default function ManagementDashboardPage({
   const [draftBlocker, setDraftBlocker] = React.useState("")
   const [draftSolution, setDraftSolution] = React.useState("")
   const [savingNote, setSavingNote] = React.useState(false)
+  const [expandedChart, setExpandedChart] = React.useState<
+    "curve" | "modules" | "priority" | null
+  >(null)
+
+  React.useEffect(() => {
+    if (!expandedChart) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setExpandedChart(null)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [expandedChart])
 
   const startEditNotes = (task: TaskRow) => {
     setEditingTask(task)
@@ -473,13 +489,16 @@ export default function ManagementDashboardPage({
 
   const listChartData = React.useMemo(
     () =>
-      listProgress.map((l) => ({
-        ...l,
-        shortList: l.list_name
+      listProgress.map((l) => {
+        const clean = l.list_name
           .replace("IT HARDWARE ", "HW ")
           .replace("Modul ", "")
-          .slice(0, 18),
-      })),
+        return {
+          ...l,
+          shortList: clean.length > 22 ? `${clean.slice(0, 21)}…` : clean,
+          fullList: l.list_name,
+        }
+      }),
     [listProgress]
   )
 
@@ -1132,36 +1151,77 @@ export default function ManagementDashboardPage({
 
         {/* BAND 3 (3-Chart Deep Analytics): S-Curve Timeline, Modul/List Progress, Priority Backlog */}
         <section className="grid gap-5 lg:grid-cols-12" aria-label="Analitik Progres, Modul, dan Risiko">
-          <Card className="print-break-avoid border-border/90 lg:col-span-5">
+          {expandedChart !== null && (
+            <div
+              aria-hidden="true"
+              onClick={() => setExpandedChart(null)}
+              className="no-print fixed inset-0 z-40 bg-[#092f60]/45 backdrop-blur-[2px]"
+            />
+          )}
+
+          {/* Chart 3A: Kurva Target Kumulatif vs Realisasi */}
+          <Card
+            className={
+              expandedChart === "curve"
+                ? "fixed inset-3 z-50 flex flex-col border-border bg-card shadow-2xl sm:inset-6"
+                : "print-break-avoid border-border/90 lg:col-span-5"
+            }
+          >
             <CardHeader className="pb-2">
-              <CardTitle className="text-base font-bold text-[#092f60] dark:text-[#edf5ff]">
-                Kurva Target Kumulatif vs Realisasi (Des 2026 - Mar 2027)
-              </CardTitle>
-              <CardDescription className="text-xs text-[#475d75] dark:text-[#9fb3c8]">
-                Akumulasi % jadwal selesai dibanding realisasi aktual hingga {filters.reportDate}
-              </CardDescription>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <CardTitle className="text-base font-bold text-[#092f60] dark:text-[#edf5ff]">
+                    Kurva Target Kumulatif vs Realisasi (Des 2026 - Mar 2027)
+                  </CardTitle>
+                  <CardDescription className="text-xs text-[#475d75] dark:text-[#9fb3c8]">
+                    Akumulasi % jadwal selesai dibanding realisasi aktual hingga {filters.reportDate}
+                  </CardDescription>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedChart(expandedChart === "curve" ? null : "curve")
+                  }
+                  aria-label={
+                    expandedChart === "curve"
+                      ? "Perkecil grafik Kurva Target Kumulatif"
+                      : "Perbesar grafik Kurva Target Kumulatif"
+                  }
+                  title={expandedChart === "curve" ? "Perkecil (Esc)" : "Lihat Full Chart"}
+                  className="no-print inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-background/80 text-[#475d75] transition-colors hover:border-[#092f60]/40 hover:bg-[#e7f0fa] hover:text-[#092f60] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4386c4] dark:text-[#9fb3c8] dark:hover:bg-[#1a3859] dark:hover:text-white"
+                >
+                  {expandedChart === "curve" ? (
+                    <Minimize2Icon className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Maximize2Icon className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className={expandedChart === "curve" ? "flex min-h-0 flex-1 flex-col pt-2" : ""}>
               {timelineCurve.length === 0 ? (
                 <div className="flex h-[240px] items-center justify-center rounded-xl border border-dashed border-border p-4 text-center text-xs text-[#475d75] dark:text-[#9fb3c8]">
                   Tidak ada task bertanggal pada filter aktif. Pilih filter &ldquo;Semua Tim&rdquo; untuk melihat kurva jadwal.
                 </div>
               ) : (
-                <div className="h-[240px] w-full">
+                <div className={expandedChart === "curve" ? "min-h-[380px] w-full flex-1" : "h-[240px] w-full"}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={timelineCurve} margin={{ top: 8, right: 10, left: -12, bottom: 0 }}>
+                    <ComposedChart
+                      data={timelineCurve}
+                      margin={{ top: 10, right: 16, left: -8, bottom: 0 }}
+                    >
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                       <XAxis
                         dataKey="week"
-                        tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                        interval={2}
+                        tick={{ fontSize: expandedChart === "curve" ? 12 : 10, fill: "var(--muted-foreground)" }}
+                        interval={expandedChart === "curve" ? 0 : 2}
                         axisLine={false}
                         tickLine={false}
                       />
                       <YAxis
                         unit="%"
                         domain={[0, 100]}
-                        tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                        tick={{ fontSize: expandedChart === "curve" ? 12 : 11, fill: "var(--muted-foreground)" }}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -1178,7 +1238,7 @@ export default function ManagementDashboardPage({
                           fontSize: 12,
                         }}
                       />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Legend wrapperStyle={{ fontSize: expandedChart === "curve" ? 12 : 11 }} />
                       {currentWeekMarker && (
                         <ReferenceLine
                           x={currentWeekMarker}
@@ -1202,7 +1262,7 @@ export default function ManagementDashboardPage({
                         name="Realisasi Selesai (%)"
                         stroke={BRAND.teal}
                         strokeWidth={3}
-                        dot={{ r: 4, fill: BRAND.teal }}
+                        dot={{ r: expandedChart === "curve" ? 5 : 4, fill: BRAND.teal }}
                         connectNulls={false}
                       />
                     </ComposedChart>
@@ -1212,35 +1272,65 @@ export default function ManagementDashboardPage({
             </CardContent>
           </Card>
 
-          <Card className="print-break-avoid border-border/90 lg:col-span-4">
+          {/* Chart 3B: Volume & Status per Modul */}
+          <Card
+            className={
+              expandedChart === "modules"
+                ? "fixed inset-3 z-50 flex flex-col border-border bg-card shadow-2xl sm:inset-6"
+                : "print-break-avoid border-border/90 lg:col-span-4"
+            }
+          >
             <CardHeader className="pb-2">
-              <CardTitle className="text-base font-bold text-[#092f60] dark:text-[#edf5ff]">
-                Volume &amp; Status per Modul (Klik Batang)
-              </CardTitle>
-              <CardDescription className="text-xs text-[#475d75] dark:text-[#9fb3c8]">
-                Semua 7 list ClickUp aktif (termasuk list kosong)
-              </CardDescription>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <CardTitle className="text-base font-bold text-[#092f60] dark:text-[#edf5ff]">
+                    Volume &amp; Status per Modul
+                  </CardTitle>
+                  <CardDescription className="text-xs text-[#475d75] dark:text-[#9fb3c8]">
+                    Semua {listProgress.length} list ClickUp aktif (klik batang untuk rincian)
+                  </CardDescription>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedChart(expandedChart === "modules" ? null : "modules")
+                  }
+                  aria-label={
+                    expandedChart === "modules"
+                      ? "Perkecil grafik Volume per Modul"
+                      : "Perbesar grafik Volume per Modul"
+                  }
+                  title={expandedChart === "modules" ? "Perkecil (Esc)" : "Lihat Full Chart"}
+                  className="no-print inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-background/80 text-[#475d75] transition-colors hover:border-[#092f60]/40 hover:bg-[#e7f0fa] hover:text-[#092f60] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4386c4] dark:text-[#9fb3c8] dark:hover:bg-[#1a3859] dark:hover:text-white"
+                >
+                  {expandedChart === "modules" ? (
+                    <Minimize2Icon className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Maximize2Icon className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </CardHeader>
-            <CardContent>
-              <div className="h-[240px] w-full">
+            <CardContent className={expandedChart === "modules" ? "flex min-h-0 flex-1 flex-col pt-2" : ""}>
+              <div className={expandedChart === "modules" ? "min-h-[380px] w-full flex-1" : "h-[240px] w-full"}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={listChartData}
                     layout="vertical"
-                    margin={{ top: 4, right: 12, left: 0, bottom: 0 }}
+                    margin={{ top: 4, right: expandedChart === "modules" ? 40 : 14, left: 0, bottom: 0 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
                     <XAxis
                       type="number"
-                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                      tick={{ fontSize: expandedChart === "modules" ? 12 : 11, fill: "var(--muted-foreground)" }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <YAxis
                       type="category"
-                      dataKey="shortList"
-                      width={118}
-                      tick={{ fontSize: 11, fill: "var(--foreground)" }}
+                      dataKey={expandedChart === "modules" ? "fullList" : "shortList"}
+                      width={expandedChart === "modules" ? 210 : 128}
+                      tick={{ fontSize: expandedChart === "modules" ? 12 : 11, fill: "var(--foreground)" }}
                       axisLine={false}
                       tickLine={false}
                     />
@@ -1254,15 +1344,17 @@ export default function ManagementDashboardPage({
                         fontSize: 12,
                       }}
                     />
+                    {expandedChart === "modules" && <Legend wrapperStyle={{ fontSize: 12 }} />}
                     <Bar
                       dataKey="complete"
                       name="Selesai"
                       stackId="m"
                       fill={BRAND.teal}
-                      barSize={16}
+                      barSize={expandedChart === "modules" ? 24 : 15}
                       onClick={(d) => {
                         const l = d?.payload as ListMetric | undefined
                         if (l?.list_id) {
+                          setExpandedChart(null)
                           openDetailModal({
                             title: `Modul: ${l.list_name} (${l.total} Task)`,
                             subtitle: `${l.pillar} · ${l.complete} selesai, ${l.inProgress} berjalan, ${l.toDo} to do`,
@@ -1279,10 +1371,11 @@ export default function ManagementDashboardPage({
                       name="Berjalan"
                       stackId="m"
                       fill={BRAND.gold}
-                      barSize={16}
+                      barSize={expandedChart === "modules" ? 24 : 15}
                       onClick={(d) => {
                         const l = d?.payload as ListMetric | undefined
                         if (l?.list_id) {
+                          setExpandedChart(null)
                           openDetailModal({
                             title: `Modul: ${l.list_name} (${l.total} Task)`,
                             subtitle: `${l.pillar} · ${l.complete} selesai, ${l.inProgress} berjalan, ${l.toDo} to do`,
@@ -1300,10 +1393,11 @@ export default function ManagementDashboardPage({
                       stackId="m"
                       fill={BRAND.blue}
                       radius={[0, 4, 4, 0]}
-                      barSize={16}
+                      barSize={expandedChart === "modules" ? 24 : 15}
                       onClick={(d) => {
                         const l = d?.payload as ListMetric | undefined
                         if (l?.list_id) {
+                          setExpandedChart(null)
                           openDetailModal({
                             title: `Modul: ${l.list_name} (${l.total} Task)`,
                             subtitle: `${l.pillar} · ${l.complete} selesai, ${l.inProgress} berjalan, ${l.toDo} to do`,
@@ -1314,38 +1408,77 @@ export default function ManagementDashboardPage({
                         }
                       }}
                       className="cursor-pointer"
-                    />
+                    >
+                      {expandedChart === "modules" && (
+                        <LabelList
+                          dataKey="total"
+                          position="right"
+                          offset={8}
+                          style={{ fontSize: 12, fontWeight: 700, fill: "var(--foreground)" }}
+                        />
+                      )}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="print-break-avoid border-border/90 lg:col-span-3">
+          {/* Chart 3C: Backlog per Prioritas */}
+          <Card
+            className={
+              expandedChart === "priority"
+                ? "fixed inset-3 z-50 flex flex-col border-border bg-card shadow-2xl sm:inset-6"
+                : "print-break-avoid border-border/90 lg:col-span-3"
+            }
+          >
             <CardHeader className="pb-2">
-              <CardTitle className="text-base font-bold text-[#092f60] dark:text-[#edf5ff]">
-                Backlog per Prioritas (Klik)
-              </CardTitle>
-              <CardDescription className="text-xs text-[#475d75] dark:text-[#9fb3c8]">
-                {summary.urgentOpen} urgent &amp; {summary.highOpen} high masih terbuka
-              </CardDescription>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <CardTitle className="text-base font-bold text-[#092f60] dark:text-[#edf5ff]">
+                    Backlog per Prioritas
+                  </CardTitle>
+                  <CardDescription className="text-xs text-[#475d75] dark:text-[#9fb3c8]">
+                    {summary.urgentOpen} urgent &amp; {summary.highOpen} high masih terbuka
+                  </CardDescription>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedChart(expandedChart === "priority" ? null : "priority")
+                  }
+                  aria-label={
+                    expandedChart === "priority"
+                      ? "Perkecil grafik Backlog per Prioritas"
+                      : "Perbesar grafik Backlog per Prioritas"
+                  }
+                  title={expandedChart === "priority" ? "Perkecil (Esc)" : "Lihat Full Chart"}
+                  className="no-print inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-background/80 text-[#475d75] transition-colors hover:border-[#092f60]/40 hover:bg-[#e7f0fa] hover:text-[#092f60] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4386c4] dark:text-[#9fb3c8] dark:hover:bg-[#1a3859] dark:hover:text-white"
+                >
+                  {expandedChart === "priority" ? (
+                    <Minimize2Icon className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Maximize2Icon className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </CardHeader>
-            <CardContent>
-              <div className="h-[240px] w-full">
+            <CardContent className={expandedChart === "priority" ? "flex min-h-0 flex-1 flex-col pt-2" : ""}>
+              <div className={expandedChart === "priority" ? "min-h-[380px] w-full flex-1" : "h-[240px] w-full"}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={priorityMatrix}
-                    margin={{ top: 8, right: 6, left: -16, bottom: 0 }}
+                    margin={{ top: 12, right: 12, left: -12, bottom: 0 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                     <XAxis
                       dataKey="label"
-                      tick={{ fontSize: 11, fill: "var(--foreground)", fontWeight: 600 }}
+                      tick={{ fontSize: expandedChart === "priority" ? 13 : 11, fill: "var(--foreground)", fontWeight: 600 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                      tick={{ fontSize: expandedChart === "priority" ? 12 : 11, fill: "var(--muted-foreground)" }}
                       axisLine={false}
                       tickLine={false}
                     />
@@ -1359,15 +1492,17 @@ export default function ManagementDashboardPage({
                         fontSize: 12,
                       }}
                     />
+                    {expandedChart === "priority" && <Legend wrapperStyle={{ fontSize: 12 }} />}
                     <Bar
                       dataKey="complete"
                       name="Selesai"
                       stackId="p"
                       fill={BRAND.teal}
-                      maxBarSize={32}
+                      maxBarSize={expandedChart === "priority" ? 64 : 32}
                       onClick={(d) => {
                         const b = d?.payload as PriorityBucket | undefined
                         if (b?.priority) {
+                          setExpandedChart(null)
                           openDetailModal({
                             title: `Prioritas ${b.label} (${b.total} Task)`,
                             subtitle: `${b.complete} selesai, ${b.inProgress} berjalan, ${b.toDo} to do`,
@@ -1384,10 +1519,11 @@ export default function ManagementDashboardPage({
                       name="Berjalan"
                       stackId="p"
                       fill={BRAND.gold}
-                      maxBarSize={32}
+                      maxBarSize={expandedChart === "priority" ? 64 : 32}
                       onClick={(d) => {
                         const b = d?.payload as PriorityBucket | undefined
                         if (b?.priority) {
+                          setExpandedChart(null)
                           openDetailModal({
                             title: `Prioritas ${b.label} (${b.total} Task)`,
                             subtitle: `${b.complete} selesai, ${b.inProgress} berjalan, ${b.toDo} to do`,
@@ -1405,10 +1541,11 @@ export default function ManagementDashboardPage({
                       stackId="p"
                       fill={BRAND.crimson}
                       radius={[4, 4, 0, 0]}
-                      maxBarSize={32}
+                      maxBarSize={expandedChart === "priority" ? 64 : 32}
                       onClick={(d) => {
                         const b = d?.payload as PriorityBucket | undefined
                         if (b?.priority) {
+                          setExpandedChart(null)
                           openDetailModal({
                             title: `Prioritas ${b.label} (${b.total} Task)`,
                             subtitle: `${b.complete} selesai, ${b.inProgress} berjalan, ${b.toDo} to do`,
@@ -1419,7 +1556,16 @@ export default function ManagementDashboardPage({
                         }
                       }}
                       className="cursor-pointer"
-                    />
+                    >
+                      {expandedChart === "priority" && (
+                        <LabelList
+                          dataKey="total"
+                          position="top"
+                          offset={8}
+                          style={{ fontSize: 12, fontWeight: 700, fill: "var(--foreground)" }}
+                        />
+                      )}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
