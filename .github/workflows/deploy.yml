@@ -187,7 +187,7 @@ jobs:
                 '# php -- END cPanel-generated handler, do not edit' > "${PHP_BLOCK_FILE}"
             fi
 
-            if [ ! -f ".htaccess" ] || ! grep -q 'RewriteRule \^\(\.\*\)\$ public/\$1' ".htaccess" 2>/dev/null; then
+            if [ ! -f ".htaccess" ] || ! grep -Fq 'public/$1' ".htaccess" 2>/dev/null; then
               printf '%s\n' \
                 '<IfModule mod_rewrite.c>' \
                 '    RewriteEngine On' \
@@ -197,11 +197,15 @@ jobs:
                 '</IfModule>' > ".htaccess"
             fi
 
-            if [ -s "${PHP_BLOCK_FILE}" ] && ! grep -q 'ea-php85' ".htaccess" 2>/dev/null; then
-              sed -i '/^# php -- BEGIN cPanel-generated handler/,/^# php -- END cPanel-generated handler/d' ".htaccess" || true
-              printf '\n' >> ".htaccess"
-              cat "${PHP_BLOCK_FILE}" >> ".htaccess"
-              echo "Applied ea-php85 handler to ${TARGET_DIR}/.htaccess"
+            if [ -s "${PHP_BLOCK_FILE}" ]; then
+              for ht_target in ".htaccess" "public/.htaccess"; do
+                if [ -f "${ht_target}" ] && ! grep -q 'ea-php85' "${ht_target}" 2>/dev/null; then
+                  sed -i '/^# php -- BEGIN cPanel-generated handler/,/^# php -- END cPanel-generated handler/d' "${ht_target}" || true
+                  printf '\n' >> "${ht_target}"
+                  cat "${PHP_BLOCK_FILE}" >> "${ht_target}"
+                  echo "Applied ea-php85 handler to ${TARGET_DIR}/${ht_target}"
+                fi
+              done
             fi
             rm -f "${PHP_BLOCK_FILE}"
 
