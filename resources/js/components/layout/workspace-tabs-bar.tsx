@@ -8,6 +8,7 @@ import {
   useWorkspaceTabs,
 } from "@/components/layout/workspace-tabs-provider"
 import { getMenuIcon } from "@/lib/menu-icons"
+import { getNavLinks } from "@/config/navigation"
 import type { SharedProps } from "@/types"
 
 export function WorkspaceTabsBar() {
@@ -27,14 +28,13 @@ export function WorkspaceTabsBar() {
     for (const group of navigation) {
       for (const item of group.items) {
         const Icon = getMenuIcon(item.icon)
-        if (Icon) {
+        if (Icon && item.url !== "#") {
           map.set(normalizeTabKey(item.url), Icon)
-          if (item.items) {
-            for (const sub of item.items) {
-              map.set(normalizeTabKey(sub.url), Icon)
-            }
-          }
         }
+      }
+      for (const { item, icon } of getNavLinks(group.items)) {
+        const Icon = getMenuIcon(icon)
+        if (Icon) map.set(normalizeTabKey(item.url), Icon)
       }
     }
     return map

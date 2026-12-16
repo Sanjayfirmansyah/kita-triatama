@@ -15,7 +15,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import type { NavGroup, SharedProps } from "@/types"
+import type { NavGroup, NavItem, SharedProps } from "@/types"
 
 export function AppSidebar({
   ...props
@@ -27,28 +27,22 @@ export function AppSidebar({
     const q = searchQuery.trim().toLowerCase()
     if (!q) return navigation
 
+    const filterItem = (item: NavItem): NavItem | null => {
+      if (item.title.toLowerCase().includes(q)) return item
+      const items = item.items
+        ?.map(filterItem)
+        .filter((child): child is NavItem => child !== null)
+      return items?.length ? { ...item, items } : null
+    }
+
     return navigation
       .map((group) => {
         const groupMatches = group.label.toLowerCase().includes(q)
         if (groupMatches) return group
 
         const matchedItems = group.items
-          .map((item) => {
-            const itemMatches = item.title.toLowerCase().includes(q)
-            if (!item.items || item.items.length === 0) {
-              return itemMatches ? item : null
-            }
-
-            if (itemMatches) return item
-
-            const matchedSubs = item.items.filter((sub) =>
-              sub.title.toLowerCase().includes(q)
-            )
-            if (matchedSubs.length === 0) return null
-
-            return { ...item, items: matchedSubs }
-          })
-          .filter((item): item is NonNullable<typeof item> => item !== null)
+          .map(filterItem)
+          .filter((item): item is NavItem => item !== null)
 
         if (matchedItems.length === 0) return null
         return { ...group, items: matchedItems }

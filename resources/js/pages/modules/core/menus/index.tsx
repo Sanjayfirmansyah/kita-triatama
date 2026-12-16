@@ -62,16 +62,8 @@ interface MenuRow {
   children_count: number
 }
 
-interface ParentMenuOption {
-  id: number
-  title: string
-  group_label: string
-  group_order: number
-}
-
 interface MenusIndexProps {
   menus: MenuRow[]
-  parentOptions: ParentMenuOption[]
   groupLabels: string[]
   permissions: string[]
   canManage: boolean
@@ -81,7 +73,6 @@ const columnHelper = createColumnHelper<DataTableFeatures, MenuRow>()
 
 export default function MenusIndexPage({
   menus,
-  parentOptions,
   groupLabels,
   permissions,
   canManage,
@@ -114,15 +105,25 @@ export default function MenusIndexPage({
   const selectedParent = React.useMemo(() => {
     if (!form.data.parent_id) return null
     return (
-      parentOptions.find((p) => String(p.id) === form.data.parent_id) ?? null
+      menus.find((p) => String(p.id) === form.data.parent_id) ?? null
     )
-  }, [parentOptions, form.data.parent_id])
+  }, [menus, form.data.parent_id])
 
   const availableParents = React.useMemo(() => {
-    if (!editingMenu) return parentOptions
-    if (editingMenu.children_count > 0) return []
-    return parentOptions.filter((p) => p.id !== editingMenu.id)
-  }, [parentOptions, editingMenu])
+    const menusById = new Map(menus.map((menu) => [menu.id, menu]))
+    return menus.flatMap((parent) => {
+      const visited = new Set<number>()
+      const titles: string[] = []
+      let menu: MenuRow | undefined = parent
+      while (menu) {
+        if (menu.id === editingMenu?.id || visited.has(menu.id)) return []
+        visited.add(menu.id)
+        titles.unshift(menu.title)
+        menu = menu.parent_id === null ? undefined : menusById.get(menu.parent_id)
+      }
+      return [{ id: parent.id, path: [parent.group_label, ...titles].join(" / ") }]
+    })
+  }, [menus, editingMenu])
 
   const openCreate = () => {
     setEditingMenu(null)
@@ -161,7 +162,7 @@ export default function MenusIndexPage({
   }
 
   const handleParentChange = (parentId: string) => {
-    const parent = parentOptions.find((p) => String(p.id) === parentId)
+    const parent = menus.find((p) => String(p.id) === parentId)
     form.setData((prev) => ({
       ...prev,
       parent_id: parentId,
@@ -407,8 +408,7 @@ export default function MenusIndexPage({
               {editingMenu ? "Edit Menu Sidebar" : "Tambah Menu Sidebar"}
             </DialogTitle>
             <DialogDescription>
-              Atur posisi menu sebagai menu utama atau submenu (maksimal 2
-              level) beserta permission aksesnya.
+              Pilih induk menu dan atur permission aksesnya.
             </DialogDescription>
           </DialogHeader>
 
@@ -419,20 +419,16 @@ export default function MenusIndexPage({
                 id="menu-parent"
                 value={form.data.parent_id}
                 onChange={(e) => handleParentChange(e.target.value)}
-                disabled={Boolean(editingMenu && editingMenu.children_count > 0)}
               >
                 <option value="">Menu Utama (Root)</option>
                 {availableParents.map((parent) => (
                   <option key={parent.id} value={String(parent.id)}>
-                    {parent.group_label} / {parent.title}
+                    {parent.path}
                   </option>
                 ))}
               </NativeSelect>
-              {editingMenu && editingMenu.children_count > 0 && (
-                <p className="text-xs text-muted-foreground">
-                  Menu ini memiliki {editingMenu.children_count} submenu sehingga
-                  tetap menjadi Menu Utama.
-                </p>
+              {form.errors.parent_id && (
+                <p className="text-xs text-destructive">{form.errors.parent_id}</p>
               )}
             </div>
 

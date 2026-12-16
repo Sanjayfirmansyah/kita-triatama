@@ -13,6 +13,7 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import { getMenuIcon } from "@/lib/menu-icons"
+import { getNavLinks } from "@/config/navigation"
 import type { SharedProps } from "@/types"
 
 export function HeaderSearch() {
@@ -68,38 +69,20 @@ export function HeaderSearch() {
             <CommandEmpty>Menu tidak ditemukan.</CommandEmpty>
             {navigation.map((group) => (
               <CommandGroup key={group.label} heading={group.label}>
-                {group.items.flatMap((item) => {
-                  const Icon = getMenuIcon(item.icon)
-
-                  if (item.items && item.items.length > 0) {
-                    return item.items.map((subItem) => (
-                      <CommandItem
-                        key={`${item.id}-${subItem.id}`}
-                        value={`${group.label} ${item.title} ${subItem.title} ${subItem.url}`}
-                        onSelect={() => navigate(subItem.url)}
-                      >
-                        {Icon && (
-                          <Icon aria-hidden="true" className="mr-2 size-4" />
-                        )}
-                        <span>
-                          {item.title} / {subItem.title}
-                        </span>
-                      </CommandItem>
-                    ))
-                  }
-
-                  return [
+                {getNavLinks(group.items).map(({ item, path, icon }) => {
+                  const Icon = getMenuIcon(icon)
+                  return (
                     <CommandItem
                       key={item.id}
-                      value={`${group.label} ${item.title} ${item.url}`}
+                      value={`${group.label} ${path} ${item.url}`}
                       onSelect={() => navigate(item.url)}
                     >
                       {Icon && (
                         <Icon aria-hidden="true" className="mr-2 size-4" />
                       )}
-                      <span>{item.title}</span>
-                    </CommandItem>,
-                  ]
+                      <span>{path}</span>
+                    </CommandItem>
+                  )
                 })}
               </CommandGroup>
             ))}

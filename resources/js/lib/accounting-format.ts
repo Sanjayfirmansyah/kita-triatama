@@ -33,3 +33,19 @@ export function formatDateId(isoDate: string | null | undefined): string {
   if (parts.length !== 3) return isoDate
   return `${parts[2]}-${parts[1]}-${parts[0]}`
 }
+
+export function journalAmountUnits(value: string | number | null, signed = false): bigint | null {
+  const normalized = String(value ?? "").trim().replace(",", ".") || "0"
+  const pattern = signed ? /^-?\d{1,46}(?:\.\d{1,4})?$/ : /^\d{1,46}(?:\.\d{1,4})?$/
+  if (!pattern.test(normalized)) return null
+
+  const [whole, fraction = ""] = normalized.split(".")
+  return BigInt(whole + fraction.padEnd(4, "0"))
+}
+
+export function formatJournalAmount(units: bigint): string {
+  const absolute = units < 0n ? -units : units
+  const whole = (absolute / 10000n).toLocaleString("id-ID")
+  const fraction = (absolute % 10000n).toString().padStart(4, "0").replace(/0{1,2}$/, "")
+  return `${units < 0n ? "-" : ""}${whole},${fraction}`
+}

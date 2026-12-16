@@ -40,4 +40,10 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    'w131' => [
+        'base_url' => env('W131_BASE_URL'),
+        'journals_token' => env('W131_JOURNALS_API_TOKEN'),
+        'journals_write_token' => env('W131_JOURNALS_WRITE_TOKEN'),
+    ],
+
 ];

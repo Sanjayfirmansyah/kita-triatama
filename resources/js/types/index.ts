@@ -16,13 +16,6 @@ export interface FlashMessages {
   status?: string | null
 }
 
-export interface NavSubItem {
-  id: number
-  title: string
-  url: string
-  permission_name?: string | null
-}
-
 export interface NavItem {
   id: number
   title: string
@@ -30,7 +23,7 @@ export interface NavItem {
   icon?: string | null
   badge?: string | null
   permission_name?: string | null
-  items?: readonly NavSubItem[]
+  items?: readonly NavItem[]
 }
 
 export interface NavGroup {

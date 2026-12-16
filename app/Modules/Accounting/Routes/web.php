@@ -4,12 +4,35 @@ use Illuminate\Support\Facades\Route;
 use Modules\Accounting\Http\Controllers\AccountingDashboardController;
 use Modules\Accounting\Http\Controllers\BeginningBalancesController;
 use Modules\Accounting\Http\Controllers\ChartOfAccountsController;
+use Modules\Accounting\Http\Controllers\JournalMonitoringController;
 use Modules\Accounting\Http\Controllers\NeracaReportsController;
 
 Route::middleware(['auth'])->prefix('accounting')->name('accounting.')->group(function () {
     Route::get('/', AccountingDashboardController::class)
         ->middleware('permission:accounting.view')
         ->name('index');
+
+    Route::get('/monitoring/journals', JournalMonitoringController::class)
+        ->middleware('permission:accounting.reports.view')
+        ->name('monitoring.journals');
+    Route::get('/monitoring/journals/parties', [JournalMonitoringController::class, 'parties'])
+        ->middleware('permission:accounting.reports.view')
+        ->name('monitoring.journals.parties');
+    Route::post('/monitoring/journals/posting', [JournalMonitoringController::class, 'postBatch'])
+        ->middleware(['permission:accounting.reports.view', 'permission:accounting.journals.manage'])
+        ->name('monitoring.journals.posting');
+    Route::get('/monitoring/journals/{journal}', [JournalMonitoringController::class, 'show'])
+        ->whereNumber('journal')
+        ->middleware('permission:accounting.reports.view')
+        ->name('monitoring.journals.show');
+    Route::get('/monitoring/journals/{journal}/accounts', [JournalMonitoringController::class, 'accounts'])
+        ->whereNumber('journal')
+        ->middleware(['permission:accounting.reports.view', 'permission:accounting.journals.manage'])
+        ->name('monitoring.journals.accounts');
+    Route::patch('/monitoring/journals/{journal}', [JournalMonitoringController::class, 'update'])
+        ->whereNumber('journal')
+        ->middleware(['permission:accounting.reports.view', 'permission:accounting.journals.manage'])
+        ->name('monitoring.journals.update');
 
     Route::get('/coa', [ChartOfAccountsController::class, 'index'])
         ->middleware('permission:accounting.coa.view')

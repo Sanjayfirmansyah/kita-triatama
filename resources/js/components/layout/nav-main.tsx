@@ -11,6 +11,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
@@ -58,23 +61,31 @@ const itemClasses = [
   "data-active:[&_svg]:!text-[#159c9b] dark:data-active:[&_svg]:!text-[#4dd0cf]",
 ].join(" ")
 
-function CollapsibleNavItem({
-  item,
-  groupActive,
-  isSearching,
-  isExactUrlActive,
-  openTabKeys,
-  closeOnMobile,
-}: {
-  item: NavItem
-  groupActive: boolean
+type NavItemState = {
   isSearching: boolean
   isExactUrlActive: (target: string) => boolean
   openTabKeys: Set<string>
   closeOnMobile: () => void
+}
+
+function hasActiveChild(item: NavItem, isActive: (url: string) => boolean): boolean {
+  return item.items?.some((child) =>
+    child.items?.length ? hasActiveChild(child, isActive) : isActive(child.url)
+  ) ?? false
+}
+
+function CollapsibleNavItem({
+  item,
+  isRoot = false,
+  ...nav
+}: NavItemState & {
+  item: NavItem
+  isRoot?: boolean
 }) {
+  const groupActive = hasActiveChild(item, nav.isExactUrlActive)
   const [open, setOpen] = React.useState(groupActive)
   const Icon = getMenuIcon(item.icon)
+  const Row = isRoot ? SidebarMenuItem : SidebarMenuSubItem
 
   React.useEffect(() => {
     if (groupActive) {
@@ -82,21 +93,17 @@ function CollapsibleNavItem({
     }
   }, [groupActive])
 
-  const effectiveOpen = isSearching ? true : open
+  const effectiveOpen = nav.isSearching || open
 
   return (
-    <Collapsible
-      className="group/collapsible"
-      open={effectiveOpen}
-      onOpenChange={setOpen}
-    >
-      <SidebarMenuItem>
+    <Row>
+      <Collapsible open={effectiveOpen} onOpenChange={setOpen}>
         <CollapsibleTrigger
           render={
             <SidebarMenuButton
-              tooltip={item.title}
+              tooltip={isRoot ? item.title : undefined}
               isActive={groupActive}
-              className={`${menuButtonCollapsedClasses} ${itemClasses}`}
+              className={`${isRoot ? menuButtonCollapsedClasses : "h-7"} ${itemClasses}`}
             />
           }
         >
@@ -106,22 +113,26 @@ function CollapsibleNavItem({
           </span>
           <ChevronRight
             aria-hidden="true"
-            className="ml-auto text-current transition-transform duration-200 group-data-open/collapsible:rotate-90 group-data-[collapsible=icon]:hidden"
+            className={`ml-auto text-current transition-transform duration-200 group-data-[collapsible=icon]:hidden ${effectiveOpen ? "rotate-90" : ""}`}
           />
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <SidebarMenuSub>
+          <SidebarMenuSub className={isRoot ? undefined : "mx-2 px-1.5"}>
             {item.items?.map((subItem) => {
-              const subActive = isExactUrlActive(subItem.url)
+              if (subItem.items?.length) {
+                return <CollapsibleNavItem key={subItem.id} item={subItem} {...nav} />
+              }
+
+              const subActive = nav.isExactUrlActive(subItem.url)
               const isOpenInTab =
-                !subActive && openTabKeys.has(normalizeTabKey(subItem.url))
+                !subActive && nav.openTabKeys.has(normalizeTabKey(subItem.url))
 
               return (
                 <SidebarMenuSubItem key={subItem.id}>
                   <SidebarMenuSubButton
                     render={
-                      <Link href={subItem.url} onClick={closeOnMobile} />
+                      <Link href={subItem.url} onClick={nav.closeOnMobile} />
                     }
                     isActive={subActive}
                     className={itemClasses}
@@ -139,8 +150,38 @@ function CollapsibleNavItem({
             })}
           </SidebarMenuSub>
         </CollapsibleContent>
-      </SidebarMenuItem>
-    </Collapsible>
+      </Collapsible>
+    </Row>
+  )
+}
+
+function DropdownNavItem({
+  item,
+  isExactUrlActive,
+  closeOnMobile,
+}: Pick<NavItemState, "isExactUrlActive" | "closeOnMobile"> & { item: NavItem }) {
+  if (item.items?.length) {
+    return (
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger className={hasActiveChild(item, isExactUrlActive) ? "bg-accent" : undefined}>
+          {item.title}
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className="min-w-40 rounded-xl p-2">
+          {item.items.map((child) => (
+            <DropdownNavItem key={child.id} item={child} {...{ isExactUrlActive, closeOnMobile }} />
+          ))}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+    )
+  }
+
+  return (
+    <DropdownMenuItem
+      render={<Link href={item.url} onClick={closeOnMobile} />}
+      className={isExactUrlActive(item.url) ? "bg-accent" : undefined}
+    >
+      {item.title}
+    </DropdownMenuItem>
   )
 }
 
@@ -217,10 +258,6 @@ export function NavMain({
                 )
               }
 
-              const groupActive = Boolean(
-                item.items?.some((sub) => isExactUrlActive(sub.url))
-              )
-
               if (isIconCollapsed) {
                 return (
                   <SidebarMenuItem key={item.id}>
@@ -229,7 +266,7 @@ export function NavMain({
                         render={
                           <SidebarMenuButton
                             tooltip={item.title}
-                            isActive={groupActive}
+                            isActive={hasActiveChild(item, isExactUrlActive)}
                             className={`${menuButtonCollapsedClasses} ${itemClasses}`}
                           />
                         }
@@ -245,24 +282,9 @@ export function NavMain({
                         align="start"
                         className="w-52 rounded-xl p-2"
                       >
-                        {item.items?.map((subItem) => {
-                          const subActive = isExactUrlActive(subItem.url)
-
-                          return (
-                            <DropdownMenuItem
-                              key={subItem.id}
-                              render={
-                                <Link
-                                  href={subItem.url}
-                                  onClick={closeOnMobile}
-                                />
-                              }
-                              className={subActive ? "bg-accent" : undefined}
-                            >
-                              {subItem.title}
-                            </DropdownMenuItem>
-                          )
-                        })}
+                        {item.items?.map((subItem) => (
+                          <DropdownNavItem key={subItem.id} item={subItem} {...{ isExactUrlActive, closeOnMobile }} />
+                        ))}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </SidebarMenuItem>
@@ -273,7 +295,7 @@ export function NavMain({
                 <CollapsibleNavItem
                   key={item.id}
                   item={item}
-                  groupActive={groupActive}
+                  isRoot
                   isSearching={isSearching}
                   isExactUrlActive={isExactUrlActive}
                   openTabKeys={openTabKeys}

@@ -12,18 +12,7 @@ class MenuTreeService
     public const CACHE_KEY = 'core.menus.active_tree';
 
     /**
-     * @return list<array{
-     *     label: string,
-     *     items: list<array{
-     *         id: int,
-     *         title: string,
-     *         url: string,
-     *         icon: ?string,
-     *         badge: ?string,
-     *         permission_name: ?string,
-     *         items?: list<array{id: int, title: string, url: string, permission_name: ?string}>
-     *     }>
-     * }>
+     * @return list<array{label: string, items: list<array<string, mixed>>}>
      */
     public function getSidebarGroupsForUser(User $user): array
     {
@@ -47,59 +36,14 @@ class MenuTreeService
             return $user->can($permission);
         };
 
-        $topLevel = $menus->filter(fn (Menu $menu) => $menu->parent_id === null)->values();
-        $childrenByParent = $menus
-            ->filter(fn (Menu $menu) => $menu->parent_id !== null)
-            ->groupBy('parent_id');
+        $menusByParent = $menus->groupBy('parent_id');
 
         $grouped = [];
 
-        foreach ($topLevel as $item) {
-            $rawChildren = $childrenByParent->get($item->id, collect());
-            $builtItem = null;
-
-            if ($rawChildren->isNotEmpty()) {
-                if (! $canSee($item->permission_name)) {
-                    continue;
-                }
-
-                $visibleChildren = $rawChildren
-                    ->filter(fn (Menu $child) => $canSee($child->permission_name))
-                    ->map(fn (Menu $child) => [
-                        'id' => $child->id,
-                        'title' => $child->title,
-                        'url' => $child->url,
-                        'permission_name' => $child->permission_name,
-                    ])
-                    ->values()
-                    ->all();
-
-                if (count($visibleChildren) === 0) {
-                    continue;
-                }
-
-                $builtItem = [
-                    'id' => $item->id,
-                    'title' => $item->title,
-                    'url' => $item->url,
-                    'icon' => $item->icon,
-                    'badge' => $item->badge,
-                    'permission_name' => $item->permission_name,
-                    'items' => $visibleChildren,
-                ];
-            } else {
-                if ($item->url === '#' || ! $canSee($item->permission_name)) {
-                    continue;
-                }
-
-                $builtItem = [
-                    'id' => $item->id,
-                    'title' => $item->title,
-                    'url' => $item->url,
-                    'icon' => $item->icon,
-                    'badge' => $item->badge,
-                    'permission_name' => $item->permission_name,
-                ];
+        foreach ($menusByParent->get('', collect()) as $item) {
+            $builtItem = $this->buildItem($item, $menusByParent, $canSee);
+            if ($builtItem === null) {
+                continue;
             }
 
             $label = $item->group_label;
@@ -126,6 +70,31 @@ class MenuTreeService
             ],
             $grouped
         ));
+    }
+
+    private function buildItem(Menu $menu, Collection $menusByParent, callable $canSee): ?array
+    {
+        if (! $canSee($menu->permission_name)) {
+            return null;
+        }
+
+        $children = $menusByParent->get($menu->id, collect());
+        $visibleChildren = $children
+            ->map(fn (Menu $child) => $this->buildItem($child, $menusByParent, $canSee))
+            ->filter()
+            ->values()
+            ->all();
+
+        if ($visibleChildren === [] && ($children->isNotEmpty() || $menu->url === '#')) {
+            return null;
+        }
+
+        $item = $menu->only(['id', 'title', 'url', 'icon', 'badge', 'permission_name']);
+        if ($visibleChildren !== []) {
+            $item['items'] = $visibleChildren;
+        }
+
+        return $item;
     }
 
     public function clearCache(): void

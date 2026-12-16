@@ -5,7 +5,9 @@ namespace Modules\Core\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Models\Menu;
@@ -46,21 +48,6 @@ class MenusController extends Controller
             ->values()
             ->all();
 
-        $parentOptions = Menu::query()
-            ->whereNull('parent_id')
-            ->orderBy('group_order')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get(['id', 'title', 'group_label', 'group_order'])
-            ->map(fn (Menu $menu) => [
-                'id' => $menu->id,
-                'title' => $menu->title,
-                'group_label' => $menu->group_label,
-                'group_order' => $menu->group_order,
-            ])
-            ->values()
-            ->all();
-
         $groupLabels = Menu::query()
             ->select('group_label')
             ->distinct()
@@ -78,7 +65,6 @@ class MenusController extends Controller
 
         return Inertia::render('modules/core/menus/index', [
             'menus' => $menus,
-            'parentOptions' => $parentOptions,
             'groupLabels' => $groupLabels,
             'permissions' => $permissions,
             'canManage' => (bool) $request->user()?->can('core.menus.manage'),
@@ -100,23 +86,44 @@ class MenusController extends Controller
 
     public function update(Request $request, Menu $menu): RedirectResponse
     {
-        $validated = $this->validateMenu($request, $menu);
+        $validated = $this->validateMenu($request);
 
-        if (! empty($validated['parent_id']) && $menu->children()->exists()) {
-            return back()->with('error', 'Menu yang memiliki submenu tidak dapat dijadikan submenu (maksimal 2 level).');
-        }
+        DB::transaction(function () use ($menu, $validated) {
+            $menus = Menu::query()->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $menu = $menus->get($menu->id);
+            abort_if($menu === null, 404);
+            $data = $this->prepareMenuPayload($validated);
+            $visited = [$menu->id => true];
+            $ancestorId = $data['parent_id'];
 
-        $data = $this->prepareMenuPayload($validated);
-        $menu->update($data);
+            while ($ancestorId !== null) {
+                if (isset($visited[$ancestorId]) || ! $menus->has($ancestorId)) {
+                    throw ValidationException::withMessages([
+                        'parent_id' => 'Pilih induk di luar menu ini dan seluruh submenunya.',
+                    ]);
+                }
 
-        if ($menu->parent_id === null) {
+                $visited[$ancestorId] = true;
+                $ancestorId = $menus->get($ancestorId)->parent_id;
+            }
+
+            $menu->update($data);
+
+            $childrenByParent = $menus->groupBy('parent_id');
+            $descendantIds = [];
+            $parents = [$menu->id];
+            while ($parents !== []) {
+                $children = $childrenByParent->get(array_pop($parents), collect())->pluck('id')->all();
+                array_push($descendantIds, ...$children);
+                array_push($parents, ...$children);
+            }
             Menu::query()
-                ->where('parent_id', $menu->id)
+                ->whereKey($descendantIds)
                 ->update([
                     'group_label' => $menu->group_label,
                     'group_order' => $menu->group_order,
                 ]);
-        }
+        });
 
         $this->menuTreeService->clearCache();
 
@@ -155,15 +162,10 @@ class MenusController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function validateMenu(Request $request, ?Menu $current = null): array
+    private function validateMenu(Request $request): array
     {
-        $parentRule = Rule::exists('core_menus', 'id')->whereNull('parent_id');
-        if ($current) {
-            $parentRule->whereNot('id', $current->id);
-        }
-
         return $request->validate([
-            'parent_id' => ['nullable', 'integer', $parentRule],
+            'parent_id' => ['nullable', 'integer', Rule::exists('core_menus', 'id')],
             'group_label' => ['required', 'string', 'max:80'],
             'group_order' => ['required', 'integer', 'min:0', 'max:9999'],
             'title' => ['required', 'string', 'max:100'],
