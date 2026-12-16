@@ -64,6 +64,36 @@ class W131JournalClient
         return $result;
     }
 
+    public function bankOptions(): array
+    {
+        $options = $this->get('/api/v1/bank-journals/options', [])['data'];
+        if (! is_array($options['banks'] ?? null) || ! is_array($options['branches'] ?? null)) {
+            throw new RuntimeException('W131 returned invalid bank options.');
+        }
+
+        return $options;
+    }
+
+    public function bankAccounts(int $bankId, string $term, ?int $id): array
+    {
+        return $this->get('/api/v1/bank-journals/accounts', array_filter(['bank_id' => $bankId, 'q' => $term, 'id' => $id]))['data'];
+    }
+
+    public function bankDestinations(string $term, ?string $id): array
+    {
+        return $this->get('/api/v1/bank-journals/destinations', array_filter(['q' => $term, 'id' => $id]))['data'];
+    }
+
+    public function storeBankJournal(array $data): array
+    {
+        $result = $this->request(write: true)->post('/api/v1/bank-journals', $data)->throw()->json('data');
+        if (! is_int($result['id'] ?? null) || ! is_string($result['code'] ?? null) || ! is_bool($result['created'] ?? null)) {
+            throw new RuntimeException('W131 returned an invalid bank journal response.');
+        }
+
+        return $result;
+    }
+
     private function get(string $path, array $query): array
     {
         $payload = $this->request()->get($path, $query)->throw()->json();

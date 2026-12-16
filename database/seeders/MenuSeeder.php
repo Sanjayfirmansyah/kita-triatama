@@ -256,7 +256,10 @@ class MenuSeeder extends Seeder
             }
         }
 
-        $this->call(AccountingMonitoringMenuSeeder::class);
+        $this->call([
+            AccountingMonitoringMenuSeeder::class,
+            AccountingBankMenuSeeder::class,
+        ]);
         app(MenuTreeService::class)->clearCache();
     }
 }

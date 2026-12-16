@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button"
 import { Command, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
-interface LookupOption {
-  id: number
+interface LookupOption<Id extends number | string> {
+  id: Id
   code: string | null
   name: string
 }
 
-async function fetchOptions(endpoint: string, filters: Record<string, string>, signal: AbortSignal): Promise<LookupOption[]> {
+async function fetchOptions<Id extends number | string>(endpoint: string, filters: Record<string, string>, signal: AbortSignal): Promise<LookupOption<Id>[]> {
   const query = new URLSearchParams(filters)
   const response = await fetch(`${endpoint}${endpoint.includes("?") ? "&" : "?"}${query}`, {
     headers: { Accept: "application/json" },
@@ -19,11 +19,11 @@ async function fetchOptions(endpoint: string, filters: Record<string, string>, s
   })
   if (!response.ok) throw new Error("Journal lookup failed")
 
-  const result: { data: LookupOption[] } = await response.json()
+  const result: { data: LookupOption<Id>[] } = await response.json()
   return result.data
 }
 
-export function JournalLookupPicker({
+export function JournalLookupPicker<Id extends number | string>({
   endpoint,
   title,
   emptyLabel,
@@ -36,23 +36,23 @@ export function JournalLookupPicker({
   endpoint: string
   title: string
   emptyLabel: string
-  initialOption?: LookupOption
+  initialOption?: LookupOption<Id>
   disabled?: boolean
   hideLabel?: boolean
-  value: number | null
-  onChange: (id: number | null) => void
+  value: Id | null
+  onChange: (id: Id | null) => void
 }) {
   const triggerId = React.useId()
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
   const [selected, setSelected] = React.useState(initialOption)
-  const [options, setOptions] = React.useState<LookupOption[]>([])
+  const [options, setOptions] = React.useState<LookupOption<Id>[]>([])
   const [status, setStatus] = React.useState<"loading" | "error" | "ready">("loading")
 
   React.useEffect(() => {
     if (value === null || selected?.id === value) return
     const request = new AbortController()
-    fetchOptions(endpoint, { id: String(value) }, request.signal)
+    fetchOptions<Id>(endpoint, { id: String(value) }, request.signal)
       .then((parties) => setSelected(parties[0]))
       .catch(() => undefined)
     return () => request.abort()
@@ -62,7 +62,7 @@ export function JournalLookupPicker({
     if (!open) return
     const request = new AbortController()
     const timer = window.setTimeout(() => {
-      fetchOptions(endpoint, { q: query.trim() }, request.signal)
+      fetchOptions<Id>(endpoint, { q: query.trim() }, request.signal)
         .then((matches) => {
           if (request.signal.aborted) return
           setOptions(matches)

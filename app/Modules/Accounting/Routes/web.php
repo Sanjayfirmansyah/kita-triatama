@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Accounting\Http\Controllers\AccountingDashboardController;
+use Modules\Accounting\Http\Controllers\BankJournalController;
 use Modules\Accounting\Http\Controllers\BeginningBalancesController;
 use Modules\Accounting\Http\Controllers\ChartOfAccountsController;
 use Modules\Accounting\Http\Controllers\JournalMonitoringController;
@@ -11,6 +12,17 @@ Route::middleware(['auth'])->prefix('accounting')->name('accounting.')->group(fu
     Route::get('/', AccountingDashboardController::class)
         ->middleware('permission:accounting.view')
         ->name('index');
+
+    Route::prefix('bank')->name('bank.')->middleware('permission:accounting.view')->group(function () {
+        Route::middleware('permission:master.bank_accounts.view')->group(function () {
+            Route::get('/', [BankJournalController::class, 'index'])->name('index');
+            Route::get('/accounts', [BankJournalController::class, 'accounts'])->name('accounts');
+            Route::get('/destinations', [BankJournalController::class, 'destinations'])->name('destinations');
+            Route::post('/', [BankJournalController::class, 'store'])
+                ->middleware('permission:accounting.journals.manage')
+                ->name('store');
+        });
+    });
 
     Route::get('/monitoring/journals', JournalMonitoringController::class)
         ->middleware('permission:accounting.reports.view')

@@ -22,6 +22,62 @@ class DynamicMenuAndMasterTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_accounting_bank_uses_w131_master_and_journal_permissions(): void
+    {
+        $this->seed(CoreSeeder::class);
+        config([
+            'services.w131.base_url' => 'https://w131.example.test',
+            'services.w131.journals_token' => 'read-token',
+            'services.w131.journals_write_token' => 'write-token',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://w131.example.test/api/v1/bank-journals/options' => Http::response([
+                'data' => ['banks' => [['id' => 5, 'coa_id' => 31, 'coa_code' => '10110']], 'branches' => []],
+            ]),
+            'https://w131.example.test/api/v1/bank-journals/destinations?*' => Http::response([
+                'data' => [['id' => 'vendor:11', 'name' => 'Vendor Contoh']],
+            ]),
+            'https://w131.example.test/api/v1/bank-journals' => Http::sequence()
+                ->push(['message' => 'Total debit dan kredit harus sama.'], 422)
+                ->push(['data' => ['id' => 32, 'code' => '261216-001', 'status' => 'draft', 'created' => true]], 201),
+        ]);
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('accounting.view');
+        $this->actingAs($viewer)->get('/accounting/bank')->assertForbidden();
+
+        $viewer->givePermissionTo('master.bank_accounts.view');
+        $this->actingAs($viewer)
+            ->get('/accounting/bank')
+            ->assertOk()
+            ->assertInertia(function (Assert $page) {
+                $page->component('modules/accounting/bank/index')
+                    ->where('options.banks.0.coa_code', '10110')
+                    ->where('canCreate', false);
+
+                $groups = collect($page->toArray()['props']['navigation']);
+                $accounting = collect($groups->firstWhere('label', 'Modul ERP')['items'])->firstWhere('title', 'Accounting');
+                $bank = collect($accounting['items'])->firstWhere('title', 'Bank');
+                $this->assertSame('/accounting/bank', $bank['url']);
+            });
+        $this->post('/accounting/bank')->assertForbidden();
+
+        $viewer->givePermissionTo('accounting.journals.manage');
+        $this->getJson('/accounting/bank/destinations?q=Contoh')->assertOk()->assertJsonPath('data.0.id', 'vendor:11');
+        $payload = [
+            'request_id' => '3fb90e86-dd03-44c9-95af-be9ef77847c1', 'side' => 'D', 'bank_id' => 5,
+            'bank_coa_id' => 31, 'branch_id' => 2, 'date' => '2026-12-16', 'division' => 'FINANCE',
+            'destination' => 'vendor:11', 'description' => 'Penerimaan pembayaran', 'bank_amount' => '140.50',
+            'lines' => [['coa_id' => 70, 'side' => 'C', 'amount' => '140.50']],
+        ];
+        $this->postJson('/accounting/bank', array_replace($payload, ['bank_amount' => '140.00']))
+            ->assertUnprocessable()->assertJsonPath('message', 'Total debit dan kredit harus sama.');
+        $this->postJson('/accounting/bank', $payload)->assertOk()->assertJsonPath('data.status', 'draft');
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && $request->hasHeader('Authorization', 'Bearer write-token') && $request->data() === $payload);
+        $this->assertDatabaseHas('activity_log', ['description' => 'w131_bank_journal_created', 'causer_id' => $viewer->id]);
+    }
+
     public function test_accounting_monitoring_nests_existing_reports_and_respects_permissions(): void
     {
         $this->seed(CoreSeeder::class);
