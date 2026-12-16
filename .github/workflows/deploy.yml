@@ -164,18 +164,8 @@ jobs:
             # Ensure root .htaccess routes to public/ AND pins cPanel PHP handler to ea-php85
             PHP_BLOCK_FILE="${TARGET_DIR}/.htaccess.cpanel-php.bak"
             rm -f "${PHP_BLOCK_FILE}"
-            if [ -f ".htaccess" ] && grep -q 'ea-php85' ".htaccess" 2>/dev/null; then
+            if [ -f ".htaccess" ] && grep -q 'AddHandler.*ea-php85' ".htaccess" 2>/dev/null; then
               awk '/^# php -- BEGIN cPanel-generated handler/,/^# php -- END cPanel-generated handler/' ".htaccess" > "${PHP_BLOCK_FILE}" || true
-            fi
-            if [ ! -s "${PHP_BLOCK_FILE}" ]; then
-              PARENT_DIR="$(dirname "${TARGET_DIR}")"
-              for cand_ht in "${PARENT_DIR}/.htaccess" "${HOME}/public_html/.htaccess"; do
-                if [ -f "${cand_ht}" ] && grep -q 'cPanel-generated handler' "${cand_ht}" 2>/dev/null; then
-                  awk '/^# php -- BEGIN cPanel-generated handler/,/^# php -- END cPanel-generated handler/' "${cand_ht}" \
-                    | sed -E 's/ea-php[0-9]+/ea-php85/g' > "${PHP_BLOCK_FILE}" || true
-                  break
-                fi
-              done
             fi
             if [ ! -s "${PHP_BLOCK_FILE}" ] && [ -x "/usr/local/bin/ea-php85" ]; then
               printf '%s\n' \
@@ -199,11 +189,11 @@ jobs:
 
             if [ -s "${PHP_BLOCK_FILE}" ]; then
               for ht_target in ".htaccess" "public/.htaccess"; do
-                if [ -f "${ht_target}" ] && ! grep -q 'ea-php85' "${ht_target}" 2>/dev/null; then
+                if [ -f "${ht_target}" ] && ! grep -q 'AddHandler.*ea-php85' "${ht_target}" 2>/dev/null; then
                   sed -i '/^# php -- BEGIN cPanel-generated handler/,/^# php -- END cPanel-generated handler/d' "${ht_target}" || true
                   printf '\n' >> "${ht_target}"
                   cat "${PHP_BLOCK_FILE}" >> "${ht_target}"
-                  echo "Applied ea-php85 handler to ${TARGET_DIR}/${ht_target}"
+                  echo "Applied ea-php85 AddHandler to ${TARGET_DIR}/${ht_target}"
                 fi
               done
             fi
